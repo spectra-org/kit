@@ -1,0 +1,5 @@
+singleton Paths Paths.qml
+ServiceLink ServiceLink.qml
+singleton SessionEnv SessionEnv.qml
+singleton Theme Theme.qml
+singleton ThemeFile ThemeFile.qml

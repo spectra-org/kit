@@ -1,0 +1,12 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "kit"
+tier = "stable"
+what = "Which build a binary is (real exe through Nix wrappers, inode, ctime), so a stale service or window gets replaced."
+decisions = [108]
+options = []
+config = ""
+live = [
+  "cargo test -p spectra-build (wrappers, compare, Once)",
+  "nix develop -c spectra-org/music/tools/build-test/run.sh service app (two installs in temp dirs, private bus, Xvfb -nolisten unix)",
+  "look for: hello's exe moves to install B, A is gone; a switch while music plays: nix build .#checks.x86_64-linux.vm-music-switch",
+]

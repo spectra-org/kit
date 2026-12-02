@@ -1,0 +1,16 @@
+[package]
+name = "spectra-qsapp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# A kit crate (103): starting and asking a Quickshell app that runs as its own
+# process (`<app> app open|toggle|close|quit`), shared by the music and
+# calendar apps. No Spectra feature in it.
+[dependencies]
+anyhow = "1.0.104"
+rustix = { version = "1", features = ["process"] }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+tempfile = "3.27.0"

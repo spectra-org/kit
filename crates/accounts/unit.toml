@@ -1,0 +1,12 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "kit"
+tier = "stable"
+what = "The accounts kit: accounts live in each app's accounts.json, config accounts optional and locked, sign-in flows."
+decisions = [106, 113]
+options = []
+config = ""
+live = [
+  "cargo test -p spectra-accounts (store, merge, adoption, flows)",
+  "nix develop -c spectra-org/shell/tools/accounts-keys-test/run.sh (the add steps with real key presses, private Xvfb, no D-Bus or service) and the gallery pages MusicAccounts,CalendarAccounts,HomeAccounts,VaultAccounts",
+  "nix develop -c spectra-org/shell/tools/music-accounts-test/onboard.sh: empty config and state, Add account, a library from a local navidrome, a throwaway keyring",
+]

@@ -1,0 +1,23 @@
+# crates/accounts: notes for agents
+Read the root AGENTS.md first; this file adds the rules for crates/accounts. Tier: stable.
+
+## Rules
+- `spectra-accounts` (106), the accounts kit: accounts live in each app's `<state>/<app>/accounts.json` (store, watched), config accounts optional, merged and locked ("managed by config"), one-time adoption, secret refs, ports `LoginFlow` (password, token, browser, device flow, 2FA code; login vs unlock) and `ConnectionTest`, wire shapes.
+- Kit crate (117, on `spectra-rt` + `spectra-secret`): no Spectra feature or app name in it. Core crates use `default-features = false` (no runtime).
+- QML kit: `qml/modules/accounts` (accounts.js words) and `qml/designs/minimal/accounts` (AccountsPage list + detail, rows, avatar, banner, facts with locks, steps, test result, wait; has a qmldir: linked apps need it), linked into [music](https://github.com/spectra-org/music), [calendar](https://github.com/spectra-org/calendar), [home](https://github.com/spectra-org/home) and [vault](https://github.com/spectra-org/vault).
+- **Config files are for looks and behaviour, not logins.** Never write the config; `login` CLIs write `accounts.json` (and the keyring), a name the config declares only gets its keyring entry.
+- Secrets never go into `accounts.json`: only refs into `spectra-secret` (keyring keys unchanged: `music/<name>`, calendar `<name>`, `home/<name>`).
+- Never contact a real server or the user's keyring in tests: fakes, `FakeStore`, local servers.
+
+## Gotchas
+- Config accounts win for the fields they set; removed from the config they leave the app (the keyring entry stays until Sign out).
+- Adoption runs once at service start where the app ran before; accounts lost when home-manager replaced the file come back once from `<file>.hm-backup`/`.bak` (logged "brought back N account(s)").
+- An app is on where installed unless its config sets `enable`; with zero accounts every app opens on Add account, never a console hint.
+- Home uses only the first usable account (no switch).
+- The QML pages are shared by links: an edit here changes all four apps at once (and the running shell hot-reloads it).
+
+## Live test
+1. `cargo test -p spectra-accounts`.
+2. `nix develop -c spectra-org/shell/tools/accounts-keys-test/run.sh`; gallery `nix develop -c spectra-org/shell/tools/gallery/render.sh <out> all MusicAccounts,CalendarAccounts,HomeAccounts,VaultAccounts`.
+3. `nix develop -c spectra-org/shell/tools/music-accounts-test/onboard.sh` (empty config and state → Add account → library; local navidrome, throwaway gnome-keyring on a private bus).
+Details: [shell: docs/running.md](https://github.com/spectra-org/shell/blob/master/docs/running.md) (accounts).

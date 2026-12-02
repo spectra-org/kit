@@ -1,0 +1,10 @@
+[package]
+name = "spectra-lint"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# A kit crate (145): the tree checks every Spectra repo runs on its own files
+# (qmldir, scroll views, file sizes and QML imports, cross-repo pins). std
+# only, so a flake check builds it with plain rustc.
+[dependencies]

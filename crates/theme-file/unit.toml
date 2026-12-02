@@ -1,0 +1,12 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "kit"
+tier = "stable"
+what = "theme.json v1: the resolved colours as a file, the contract between the daemon and every app that follows them."
+decisions = [116, 83]
+options = []
+config = ""
+live = [
+  "cargo test -p spectra-theme-file (parse of older and newer versions, base16 from roles)",
+  "cargo test -p spectra-theme -p spectra-theming (the writer and the main reader)",
+  "a temp daemon with a temp XDG_STATE_HOME writes spectra/theme.json there: version 1, colours, base16 complete",
+]

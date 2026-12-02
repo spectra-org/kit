@@ -1,0 +1,12 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "kit"
+tier = "stable"
+what = "The tree checks every repo runs on its own files: qmldir, scroll views, file sizes and QML import layers (tools/arch-allow.txt), cross-repo pins."
+decisions = [145, 79, 91]
+options = []
+config = ""
+live = [
+  "cargo test -p spectra-lint (each check on a temp tree)",
+  "cargo test -p spectra --test all qmldir scroll size (the monorepo through it)",
+  "cargo run -q -p spectra-lint -- . prints nothing and exits 0; a raw ListView without WheelScroll in a design makes it fail",
+]

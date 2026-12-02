@@ -1,0 +1,13 @@
+[package]
+name = "spectra-rt"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# The async runtime facade: a small kit crate with no Spectra feature
+# in it, shared by the shell's crates and spectra-org/music.
+[dependencies]
+smol = "2.0.2"
+event-listener = "5.4.1"
+parking = "2.2.1"
+spectra-macros = { path = "../macros" }

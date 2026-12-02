@@ -1,0 +1,12 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "kit"
+tier = "stable"
+what = "The #[test] and #[test(paused)] attribute for async tests on spectra-rt; plain proc_macro, no syn."
+decisions = [71, 109]
+options = []
+config = ""
+live = [
+  "cargo test -p spectra-rt (its tests use the attribute, real time and paused)",
+  "cargo test --workspace: every #[spectra_core::rt::test] expands through it",
+  "ls <target>/debug/deps/*.rlib: one build per crate, not two (the proc-macro keeps debug = false)",
+]

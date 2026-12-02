@@ -1,0 +1,12 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "kit"
+tier = "stable"
+what = "What the app services share: paths, start by spawn or systemd, config load and watch, the socket claim."
+decisions = [112, 107]
+options = ["programs.spectra.advanced.services.manage"]
+config = ""
+live = [
+  "cargo test -p spectra-servicekit (paths, launch, installed, config, claim)",
+  "cargo test -p spectra-music -p spectra-calendar -p spectra-home (their services claim, load and watch through it)",
+  "look for one service per socket (a second serve on the same temp SPECTRA_SOCKET does not take it) and systemctl only with SPECTRA_SERVICES=systemd",
+]

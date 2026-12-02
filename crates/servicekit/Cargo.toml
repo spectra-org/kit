@@ -1,0 +1,24 @@
+[package]
+name = "spectra-servicekit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# What every app service shares: paths, launch, config source, socket, CLI link.
+[features]
+default = ["runtime"]
+# The async parts; the apps' core crates go without.
+runtime = ["dep:spectra-rt", "dep:async-signal", "rustix/fs"]
+
+[dependencies]
+anyhow = "1.0.104"
+async-signal = { version = "0.2.14", optional = true }
+rustix = { version = "1", features = ["process", "termios"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+spectra-build = { path = "../build" }
+spectra-rt = { path = "../rt", optional = true }
+toml = "1.1.8"
+
+[dev-dependencies]
+tempfile = "3.27.0"

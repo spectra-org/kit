@@ -1,0 +1,4 @@
+AppToplevel AppToplevel.qml
+WindowMemory WindowMemory.qml
+AppLink AppLink.qml
+AppWindowState AppWindowState.qml

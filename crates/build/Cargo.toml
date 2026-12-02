@@ -1,0 +1,13 @@
+[package]
+name = "spectra-build"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# A kit crate (108): which build of a binary runs, so a client can tell a
+# service of another install (another Nix store path, the dev checkout) or a
+# rebuild from its own and have it replaced. std only; no Spectra feature in it.
+[dependencies]
+
+[dev-dependencies]
+tempfile = "3.27.0"

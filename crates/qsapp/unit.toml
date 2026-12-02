@@ -1,0 +1,12 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "kit"
+tier = "stable"
+what = "An app window as its own Quickshell process: open, toggle, close, quit; asks a running one over IPC."
+decisions = [103, 108]
+options = []
+config = ""
+live = [
+  "cargo test -p spectra-qsapp (which qs is picked, the verbs)",
+  "nix develop -c spectra-org/music/tools/build-test/run.sh app (private bus, Xvfb -nolisten unix, temp dirs: the music app of two installs)",
+  "look for: opening install B while A runs makes A quit; B again is asked over IPC; never the user's app windows",
+]

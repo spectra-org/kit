@@ -1,0 +1,23 @@
+[package]
+name = "spectra-accounts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# The accounts kit: accounts live in each app's state, config accounts
+# are optional and locked. A kit crate: no Spectra feature in it. Without the
+# `runtime` feature (default on) only the plain parts build (model, store,
+# merge, adoption, wire), so an app's core crate can use them without a
+# runtime or a keyring; `runtime` adds secrets and the sign-in ports.
+[features]
+default = ["runtime"]
+runtime = ["dep:spectra-rt", "dep:spectra-secret"]
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+spectra-rt = { path = "../rt", optional = true }
+spectra-secret = { path = "../secret", optional = true }
+
+[dev-dependencies]
+tempfile = "3.27.0"

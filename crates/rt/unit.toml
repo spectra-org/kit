@@ -1,0 +1,12 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "kit"
+tier = "stable"
+what = "The async runtime facade over smol (spawn, time, sync, JoinSet, select!) that every crate uses."
+decisions = [71, 117]
+options = []
+config = ""
+live = [
+  "cargo test -p spectra-rt (spawn, timers, channels, the paused clock)",
+  "cargo test --workspace: every async test runs on it",
+  "look for no test hanging on the paused clock and no crate naming smol directly (grep smol in Cargo.toml files: only crates/rt)",
+]

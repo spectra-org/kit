@@ -1,0 +1,12 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "kit"
+tier = "stable"
+what = "The QML kit: Theme, ThemeFile, the minimal scale (Look), blocks, motion, AppWindow, the accounts pages and the fonts; the shell and every app window link it in."
+decisions = [144, 117, 83, 106]
+options = []
+config = ""
+live = [
+  "cargo test -p spectra --test all architecture (apps link only into qml, the shell uses the one copy)",
+  "nix develop -c spectra-org/shell/tools/gallery/render.sh <out> filled Blocks,MusicApp,CalendarWindowPage,PasswordsPage (GALLERY_SCALE=2), look at the PNGs",
+  "nix build .#checks.x86_64-linux.shell-load and nix build .#spectra-music .#spectra-calendar .#spectra-vault",
+]
