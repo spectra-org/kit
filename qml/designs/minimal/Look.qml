@@ -26,6 +26,10 @@ Singleton {
     property string density: "comfortable"
     readonly property bool compact: density === "compact"
 
+    // Calmer motion (shell 166, battery mode): the long animations take
+    // the short time. Set by the shell; apps never set it.
+    property bool reducedMotion: false
+
     readonly property int radiusSmall: _flat ? 6 : 12
     readonly property int radiusNormal: _flat || compact ? 12 : 17
     readonly property int radiusLarge: _flat ? 12 : compact ? 17 : 25
