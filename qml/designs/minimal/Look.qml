@@ -19,9 +19,16 @@ Singleton {
     readonly property bool _outlined: style === "outlined"
     readonly property bool _flat: style === "flat"
 
+    // Density (166 DS2, an experiment): "compact" takes the bar, the type,
+    // spacing, corners and the launcher one step down the scale for small
+    // screens; icons and control heights (tap targets) stay. Set by the
+    // shell from its config ("comfortable" by default); apps never set it.
+    property string density: "comfortable"
+    readonly property bool compact: density === "compact"
+
     readonly property int radiusSmall: _flat ? 6 : 12
-    readonly property int radiusNormal: _flat ? 12 : 17
-    readonly property int radiusLarge: _flat ? 12 : 25
+    readonly property int radiusNormal: _flat || compact ? 12 : 17
+    readonly property int radiusLarge: _flat ? 12 : compact ? 17 : 25
     readonly property int radiusFull: 1000
     // Concentric corners: a control inside a surface takes one step less
     // than the surface (radiusLarge -> radiusNormal -> radiusSmall).
@@ -67,31 +74,31 @@ Singleton {
                 weight: Font.Normal
             },
             label: {
-                size: 12,
+                size: root.compact ? 11 : 12,
                 weight: Font.Medium
             },
             bodySmall: {
-                size: 12,
+                size: root.compact ? 11 : 12,
                 weight: Font.Normal
             },
             body: {
-                size: 13,
+                size: root.compact ? 12 : 13,
                 weight: Font.Normal
             },
             bodyStrong: {
-                size: 13,
+                size: root.compact ? 12 : 13,
                 weight: Font.Medium
             },
             input: {
-                size: 15,
+                size: root.compact ? 13 : 15,
                 weight: Font.Normal
             },
             title: {
-                size: 15,
+                size: root.compact ? 13 : 15,
                 weight: Font.Medium
             },
             headline: {
-                size: 17,
+                size: root.compact ? 15 : 17,
                 weight: Font.Medium
             },
             // Synced lyrics lines.
@@ -105,7 +112,7 @@ Singleton {
                 weight: Font.Light
             },
             display: {
-                size: 40,
+                size: root.compact ? 32 : 40,
                 weight: Font.Light
             },
             clock: {
@@ -141,9 +148,9 @@ Singleton {
             deceleration: 3000
         })
     // Gap between parts (flat: one step tighter) and padding inside cards
-    // and panels (filled/outlined space.lg, flat space.md).
-    readonly property int spacing: _flat ? space.sm : space.md
-    readonly property int padding: _flat ? space.md : space.lg
+    // and panels (filled/outlined space.lg, flat space.md; compact: flat's).
+    readonly property int spacing: _flat || compact ? space.sm : space.md
+    readonly property int padding: _flat || compact ? space.md : space.lg
     // Block defaults: a field's width, a slider's length, the ring's size
     // and stroke, the Material Symbols weight.
     readonly property int fieldWidth: 280
@@ -158,7 +165,7 @@ Singleton {
         })
 
     // Bar: width, floating bar and its gap to the screen edges.
-    readonly property int barWidth: _filled ? 48 : (_outlined ? 46 : 40)
+    readonly property int barWidth: _filled ? (compact ? 40 : 48) : _outlined ? (compact ? 38 : 46) : (compact ? 36 : 40)
     readonly property bool barFloating: _outlined
     readonly property int barMargin: _outlined ? space.sm : 0
     // A flush bar's concave corners into the screen: how far they reach past
@@ -187,7 +194,7 @@ Singleton {
     // Audio: the ring look (control.sm across, a ring-width stroke round the
     // symbol), the volume line (as wide as the symbol, 3 high, space.xs under it),
     // the outputs' circles (workspace slots, space.xs apart, in a barPillWidth pill).
-    readonly property int barAudioRingSize: control.sm
+    readonly property int barAudioRingSize: barPillWidth
     readonly property int barAudioRingThickness: stroke.ring
     readonly property int barAudioLineWidth: barIconSize
     readonly property int barAudioLineHeight: 3
@@ -198,17 +205,17 @@ Singleton {
     readonly property int barSymbolSize: icon.sm
     // Pills in the bar (workspaces, weather chip, tray toggle) are one control.sm
     // wide; a workspace slot inside keeps space.xs at each side (concentric).
-    readonly property int barPillWidth: control.sm
-    readonly property int barSlotWidth: control.sm - 2 * space.xs
+    readonly property int barPillWidth: compact ? control.sm - space.xs : control.sm
+    readonly property int barSlotWidth: barPillWidth - 2 * space.xs
     // Workspaces (Caelestia's layout): every slot barWsSlot square, barWsGap
     // between slots and as the pill's padding; a slot with windows grows by one
     // barWsRow (a window symbol plus space.xs) per window. Dots: barWsDot for used
     // and active, barWsDotEmpty empty.
-    readonly property int barWsSlot: 28
+    readonly property int barWsSlot: compact ? 24 : 28
     readonly property int barWsGap: space.xs
     readonly property int barWsSymbol: icon.md
     readonly property int barWsRow: barWsSymbol + space.xs
-    readonly property int barWsDot: 10
+    readonly property int barWsDot: compact ? 8 : 10
     readonly property int barWsDotEmpty: 6
     readonly property string barWsRole: "bodyStrong"
     // Special workspaces: swap's closed hint dots (one per special, as far apart
@@ -294,10 +301,10 @@ Singleton {
     // the row corners (one step inside the drawer's radiusLarge), the drawer's
     // corners, the heart on favourites, the empty state's height and symbol. The
     // drawers join their edge with fillets of radiusNormal (as the bar popouts).
-    readonly property int launcherWidth: 600
-    readonly property int launcherRowHeight: 56
-    readonly property int launcherIconSize: 36
-    readonly property int launcherMaxRows: 8
+    readonly property int launcherWidth: compact ? 520 : 600
+    readonly property int launcherRowHeight: compact ? control.lg : 56
+    readonly property int launcherIconSize: compact ? icon.xl : 36
+    readonly property int launcherMaxRows: compact ? 6 : 8
     readonly property int launcherRadius: radiusLarge
     readonly property int launcherRowRadius: radiusInside(radiusLarge)
     readonly property int launcherHeartSize: icon.md
@@ -317,7 +324,7 @@ Singleton {
     readonly property int pickerMaxWidth: 1400
     // Desktop widgets (media, weather): gap to the screen edge (the window
     // adds shadowRoom around the card; the input region is the card only).
-    readonly property int widgetEdge: space.xl
+    readonly property int widgetEdge: compact ? space.lg : space.xl
     // A widget this wide or wider takes its wide layout (weather: 12 hours, else 8).
     readonly property int widgetWideAt: 400
     // Docked widgets: the gap between two sections of a dock (a hairline in its
