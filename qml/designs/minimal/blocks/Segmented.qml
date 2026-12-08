@@ -13,6 +13,9 @@ import ".."
 //   interactive: segments are buttons (pointer cursor), emitting picked(index)
 //   equal:       the segments share the given width equally (an icon is
 //                left out where it does not fit)
+//   chosenWeight: with `equal`, the current segment takes this many shares
+//                (e.g. 2.1: it has room for its label, the others for an
+//                icon); 1 = all alike
 //   track:       the track's colour (default the field's; on a surface of
 //                that colour, a lower one)
 Item {
@@ -22,6 +25,7 @@ Item {
     property int current: 0
     property bool interactive: false
     property bool equal: false
+    property real chosenWeight: 1
     property color track: Theme.surfaceContainerHigh
 
     signal picked(int index)
@@ -53,11 +57,18 @@ Item {
                 readonly property bool chosen: index === root.current
                 readonly property color fg: chosen ? Theme.onPrimary : Theme.onSurface
 
-                readonly property real share: (root.width - 2 * Look.space.xs - (root.options.length - 1) * Look.space.xs) / Math.max(1, root.options.length)
+                // One share of the room; the current segment takes chosenWeight of them.
+                readonly property real unit: (root.width - 2 * Look.space.xs - (root.options.length - 1) * Look.space.xs) / Math.max(1, root.options.length - 1 + root.chosenWeight)
+                readonly property real share: chosen ? unit * root.chosenWeight : unit
                 readonly property bool iconFits: !root.equal || segLabel.implicitWidth + Look.icon.sm + Look.space.sm + 2 * Look.space.sm <= share
 
                 implicitWidth: root.equal ? share : content.implicitWidth + 2 * Look.space.md
                 implicitHeight: Look.control.sm
+
+                Behavior on implicitWidth {
+                    enabled: root.equal && root.chosenWeight !== 1
+                    SmallAnim {}
+                }
 
                 Accessible.role: Accessible.PageTab
                 Accessible.name: modelData.text ?? ""
