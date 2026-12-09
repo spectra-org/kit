@@ -4,7 +4,7 @@ The QML every Spectra app window shares with the shell (144, 117): the colour ro
 
 ## How it works now
 
-- `core/`: `Theme` (colour roles), `ThemeFile` (reads `$XDG_STATE_HOME/spectra/theme.json`, the contract of `crates/theme-file`), `SessionEnv`, `Paths`, `ServiceLink` (a service socket with reconnect).
+- `core/`: `Theme` (colour roles), `ThemeFile` (reads `$XDG_STATE_HOME/spectra/theme.json`, the contract of `crates/theme-file`), `SessionEnv`, `AppScope` (an app started in its own systemd scope under app.slice, so a restart of the shell's service leaves it running), `Paths`, `ServiceLink` (a service socket with reconnect).
 - `designs/minimal/`: `Look` (the one size/spacing/type scale), `AppWindow`, `SelectionRing`, `CalendarMenu`, `blocks/` (Surface, Button, Field, StyledListView, … and the tint shader), `motion/`, `accounts/` (the accounts page, 106).
 - `modules/`: `accounts/accounts.js` (the accounts words), `windows/` (AppLink, window memory, the key engine).
 - `assets/fonts`: an ignored link the dev shell makes (`nix/fonts.nix`).
