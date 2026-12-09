@@ -6,12 +6,15 @@ import QtQuick
 // Starting an app outside the starter's cgroup: in its own transient
 // systemd scope under app.slice (app-spectra-<id>-<random>.scope, the XDG
 // scheme other launchers use), so restarting the service that runs the
-// shell does not kill it. Without systemd-run or a user manager the argv
-// runs as is. The shell's own launcher does the same in Rust
-// (spectra_core::launch); keep the unit names alike.
+// shell does not kill it. Without systemd-run or a user manager, or when
+// systemd-run fails before the app runs, the argv runs directly. The
+// shell's Rust launcher does the same; keep the two alike.
 Singleton {
-    // `systemd-run --scope` makes the scope, then execs the argv in place.
-    readonly property string script: "u=$1; shift; " + "if [ -S \"${XDG_RUNTIME_DIR:-/nonexistent}/systemd/private\" ] && command -v systemd-run >/dev/null 2>&1; then " + "exec systemd-run --user --scope --slice=app.slice --unit=\"$u\" --collect --quiet -- \"$@\"; fi; " + "exec \"$@\""
+    // `systemd-run --scope` makes the scope, then execs in place: a small sh
+    // deletes the marker and execs the app. A marker still there afterwards
+    // means the app never ran (logged once, then started directly). The
+    // outer sh waits for the app; only it stays in the starter's cgroup.
+    readonly property string script: "u=$1; shift; " + "if [ -S \"${XDG_RUNTIME_DIR:-/nonexistent}/systemd/private\" ] && command -v systemd-run >/dev/null 2>&1 " + "&& m=$(mktemp \"$XDG_RUNTIME_DIR/.spectra-launch-XXXXXXXX\"); then " + "systemd-run --user --scope --slice=app.slice --unit=\"$u\" --collect --quiet -- sh -c 'rm -f \"$0\"; exec \"$@\"' \"$m\" \"$@\"; rc=$?; " + "[ -e \"$m\" ] || exit $rc; rm -f \"$m\"; " + "echo \"spectra: systemd-run failed for $u; starting it directly\" >&2; fi; " + "exec \"$@\""
 
     // The id escaped like systemd-escape, `-` included (it separates the
     // scheme's fields).
