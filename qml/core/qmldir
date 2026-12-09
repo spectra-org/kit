@@ -1,3 +1,4 @@
+singleton AppScope AppScope.qml
 singleton Paths Paths.qml
 ServiceLink ServiceLink.qml
 singleton SessionEnv SessionEnv.qml

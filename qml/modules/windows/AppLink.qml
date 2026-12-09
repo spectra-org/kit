@@ -12,7 +12,8 @@ import "../../core"
 //
 // In the shell: call(verb) asks a running app over IPC (`qs ipc -p <entry>
 // call <name>app toggle|open|close`); when none answers, toggle and open
-// start it detached (Quickshell.execDetached, the session's own
+// start it detached in its own systemd scope (AppScope;
+// Quickshell.execDetached, the session's own
 // environment, SessionEnv; output to <name>/app.log in the state dir).
 // In the app: claim() checks for an older app instance (`qs list -p
 // <entry>`); if there is one, it is raised and this one quits, so one app
@@ -126,7 +127,8 @@ Scope {
     function start(): void {
         console.log(name + ": starting the " + name + " app");
         Quickshell.execDetached({
-            command: ["sh", "-c", "mkdir -p \"$1\" && exec \"$2\" -p \"$3\" >\"$1/app.log\" 2>&1", "sh", Paths.stateDir + "/" + name, root.qs, root.entry],
+            // Its own scope: a restart of the shell's service leaves it running.
+            command: AppScope.command("spectra-" + name, ["sh", "-c", "mkdir -p \"$1\" && exec \"$2\" -p \"$3\" >\"$1/app.log\" 2>&1", "sh", Paths.stateDir + "/" + name, root.qs, root.entry]),
             environment: SessionEnv.restore
         });
     }
