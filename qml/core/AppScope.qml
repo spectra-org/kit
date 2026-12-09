@@ -45,4 +45,17 @@ Singleton {
         const random = Math.floor(Math.random() * 0x100000000);
         return ["sh", "-c", script, "sh", unitName(name, random), ...Array.from(argv)];
     }
+
+    // A link opened like Qt.openUrlExternally, but through xdg-open in its
+    // own scope (a browser it starts stays out of the starter's cgroup),
+    // with the session's own environment (SessionEnv), from HOME.
+    function openUrl(url: string): void {
+        if (url === "")
+            return;
+        Quickshell.execDetached({
+            command: command("xdg-open", ["xdg-open", url]),
+            workingDirectory: Quickshell.env("HOME"),
+            environment: SessionEnv.restore
+        });
+    }
 }
