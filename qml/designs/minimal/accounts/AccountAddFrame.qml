@@ -124,7 +124,7 @@ Item {
             visible: frame.browserAgain
             kind: "tonal"
             text: "Open the browser again"
-            onClicked: Qt.openUrlExternally(frame.browserUrl)
+            onClicked: AppScope.openUrl(frame.browserUrl)
         }
         Button {
             visible: frame.primaryShown
