@@ -3,7 +3,8 @@
 # NA2, 173 VS1): AccountSharedChoice, AccountShareBox, SharedAccounts (the
 # file, watched; a newer version reads as none) and AccountUserPass's
 # "Fill from vault" (hidden without a vault; with a fake vault socket in
-# the probe itself: shown, and a press sends one fill_request). Prints
+# the probe itself: shown, the form stacked, and a press sends one
+# fill_request), and AccountDetailFrame with actionsShown off. Prints
 # PROBE lines; with an output dir also a picture (probe.png). Isolated: a
 # private Xvfb (-nolisten unix), temporary XDG dirs and socket, no D-Bus,
 # no real vault.

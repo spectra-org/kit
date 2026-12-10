@@ -32,6 +32,18 @@ ShellRoot {
     ]
     property var focusAtSend: []
 
+    // Whether an item under `item` with text `t` is visible (null: none).
+    function findText(item, t) {
+        if (item.text === t)
+            return item.visible;
+        for (const c of item.children ?? []) {
+            const v = findText(c, t);
+            if (v !== null)
+                return v;
+        }
+        return null;
+    }
+
     SharedAccounts {
         id: shared
     }
@@ -65,8 +77,9 @@ ShellRoot {
 
     FloatingWindow {
         id: win
-        implicitWidth: 760
-        implicitHeight: 620
+        // The form 620 wide, as in the mockup (Welcome.dc.html VS1).
+        implicitWidth: 668
+        implicitHeight: 860
         visible: true
         color: Theme.surface
 
@@ -100,6 +113,22 @@ ShellRoot {
                 fillUrl: "https://music.example.org"
                 fillApp: "Music"
             }
+            // An account that uses a shared one: the app hides the frame's
+            // Sign in / Sign out / Remove (and shows its own).
+            AccountDetailFrame {
+                id: detail
+                width: parent.width
+                height: 220
+                actionsShown: false
+                account: ({
+                        name: "work",
+                        display_name: "Work calendar",
+                        auth: "basic",
+                        login: "ok",
+                        source: "app"
+                    })
+                subtitle: "CalDAV · uses Alice Example on cloud.example.org"
+            }
         }
     }
 
@@ -108,13 +137,14 @@ ShellRoot {
         running: true
         repeat: true
         onTriggered: {
-            const fill = up.children[0].children[1].children[0].children[1];
+            const fill = up.fillButton;
+            const userW = up.children[0].children[1].children[0].children[0].width;
             switch (root.phase++) {
             case 0:
                 log("shared accounts=" + shared.accounts.length + " first=" + (shared.first("nextcloud")?.user ?? "none"));
                 log("choice visible=" + choice.visible + " useShared=" + choice.useShared + " who=" + choice.who);
                 log("box checked=" + box.checked);
-                log("fill without vault shown=" + fill.shown + " visible=" + fill.visible);
+                log("fill without vault shown=" + fill.shown + " visible=" + fill.visible + " stacked=" + up.stacked + " user field=" + userW + " of " + up.width);
                 choice.children[1].clicked();
                 box.checked = !box.checked;
                 root.vaultUp = true;
@@ -123,7 +153,8 @@ ShellRoot {
                 log("after picking separately useShared=" + choice.useShared + " box=" + box.checked);
                 break;
             case 16:
-                log("fill with vault shown=" + fill.shown);
+                log("fill with vault shown=" + fill.shown + " stacked=" + up.stacked + " user field=" + userW + " button=" + fill.width + "x" + fill.height + " of " + up.width);
+                log("detail actions shown=" + detail.actionsShown + ", Sign in visible=" + root.findText(detail, "Sign in again"));
                 if (Quickshell.env("PROBE_OUT"))
                     log("grab=" + page.grabToImage(r => root.log("saved=" + r.saveToFile(Quickshell.env("PROBE_OUT")))));
                 fill.clicked();
