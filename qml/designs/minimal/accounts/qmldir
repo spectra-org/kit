@@ -10,10 +10,13 @@ AccountFormField AccountFormField.qml
 AccountKindTile AccountKindTile.qml
 AccountRow AccountRow.qml
 AccountServiceAdd AccountServiceAdd.qml
+AccountShareBox AccountShareBox.qml
+AccountSharedChoice AccountSharedChoice.qml
 AccountsPage AccountsPage.qml
 AccountSteps AccountSteps.qml
 AccountSwitch AccountSwitch.qml
 AccountSyncRow AccountSyncRow.qml
 AccountTestRow AccountTestRow.qml
 AccountUserPass AccountUserPass.qml
+AccountVaultFill AccountVaultFill.qml
 AccountWait AccountWait.qml
