@@ -5,7 +5,8 @@
 //! this code, type the code from your authenticator, type your master
 //! password) and waits for an [`Input`] (a pasted address, a code, a
 //! secret, Cancel). Adapters: music's Subsonic password and Audiobookshelf
-//! browser login, calendar's Nextcloud Login Flow v2 and CalDAV password,
+//! browser login, Nextcloud's Login Flow v2 ([`login_v2`], here: every app
+//! runs the same one), calendar's CalDAV password,
 //! home's Home Assistant browser login and token, the vault's Bitwarden
 //! login (2FA) and unlock.
 //!
@@ -20,6 +21,7 @@ use spectra_rt::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_chann
 
 use crate::model::Fields;
 
+pub mod login_v2;
 pub mod run;
 pub mod share;
 
