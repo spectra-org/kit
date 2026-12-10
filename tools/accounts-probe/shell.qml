@@ -17,6 +17,20 @@ ShellRoot {
     property int phase: 0
     property var got: []
     property bool vaultUp: false
+    // The fake vault's answers to the fill requests, in turn.
+    property var replies: [
+        {
+            type: "failed",
+            op: "fill_request",
+            error: "busy: another fill is open"
+        },
+        {
+            type: "failed",
+            op: "fill_request",
+            error: "cancelled"
+        }
+    ]
+    property var focusAtSend: []
 
     SharedAccounts {
         id: shared
@@ -39,6 +53,11 @@ ShellRoot {
                         conn.flush();
                     }
                     root.got = root.got.concat([line]);
+                    if (m.type === "fill_request") {
+                        root.focusAtSend = root.focusAtSend.concat([up.children[0].children[1].children[0].children[0].focused]);
+                        conn.write(JSON.stringify(root.replies.shift()) + "\n");
+                        conn.flush();
+                    }
                 }
             }
         }
@@ -79,6 +98,7 @@ ShellRoot {
                 width: parent.width
                 fillClass: "spectra-music"
                 fillUrl: "https://music.example.org"
+                fillApp: "Music"
             }
         }
     }
@@ -110,6 +130,11 @@ ShellRoot {
                 break;
             case 18:
                 log("vault got " + JSON.stringify(root.got));
+                log("user field focused at send=" + JSON.stringify(root.focusAtSend) + " error=" + fill.error + " waiting=" + fill.waiting);
+                fill.clicked();
+                break;
+            case 19:
+                log("after cancelled error=\"" + fill.error + "\" waiting=" + fill.waiting);
                 // A newer file version reads as none.
                 writer.setText(JSON.stringify({
                     version: 2,
@@ -121,7 +146,7 @@ ShellRoot {
                     ]
                 }));
                 break;
-            case 21:
+            case 22:
                 log("after version 2 accounts=" + shared.accounts.length + " choice visible=" + choice.visible);
                 Qt.quit();
                 break;

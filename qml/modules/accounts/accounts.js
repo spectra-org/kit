@@ -158,12 +158,31 @@ function sharedWho(s) {
 const vaultClient = "fill";
 
 // The one message a sign-in form sends the vault: which window to fill
-// (its class) and the server, so the vault's own sheet opens pre-searched
-// and types into the form. Never a secret back over the socket (VA1).
-function fillRequest(cls, url) {
-    return {
+// (its class), the server, and the app's name for the sheet (optional), so
+// the vault's own sheet opens pre-searched and types user, Tab, password
+// into the focused field. It must come from the window's own qs process
+// (the vault checks the sender against the focused window). Never a secret
+// back over the socket (VA1): only `done` or `failed` with `op`
+// "fill_request", once the whole fill ended.
+function fillRequest(cls, url, app) {
+    const m = {
         type: "fill_request",
         class: cls,
         url: url
     };
+    if (app)
+        m.app = app;
+    return m;
+}
+
+// The words for a failed fill ("" : show nothing, e.g. cancelled).
+function fillError(error) {
+    const e = error ?? "";
+    if (e === "" || e === "cancelled")
+        return "";
+    if (e.startsWith("busy"))
+        return "The vault is busy with another fill";
+    if (e.startsWith("fill requests are off"))
+        return "Filling from the vault is turned off in its config";
+    return "The vault could not fill this: " + e;
 }

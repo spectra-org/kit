@@ -4,19 +4,35 @@ import "../../core"
 import "accounts.js" as Accounts
 
 // "Fill from vault" for a sign-in form (173 VS1, VA1): a connection to the
-// vault's service while the form is open, never starting it. `request`
-// asks the vault to open its own fill sheet for this window, pre-searched
-// by the server; the vault types into the form after the user confirms
-// there. Nothing comes back over the socket.
+// vault's service from this window's own qs process (the vault checks the
+// sender against the focused window, so never relay it through a
+// service), held while the form is open, never starting the vault.
+// `request` asks the vault to open its own fill sheet for this window,
+// pre-searched by the server; after the user confirms there, it types
+// user, Tab, password into the focused field (focus the user field first;
+// it never presses Enter). Only `done` / `failed` come back, after the
+// whole fill; an older vault answers nothing (a quiet timeout).
 //   available: the vault answers (the button shows only then)
-//   request(cls, url): cls the form window's class, url the server
+//   waiting:   a request is out
+//   error:     the last failure in words ("" : none, or cancelled)
+//   request(cls, url, app): cls the window's class, url the server, app
+//              the name the sheet shows (optional); filled() on done
 Scope {
     id: root
 
     readonly property bool available: link.connected && link.versionOk
+    property bool waiting: false
+    property string error: ""
+    // The vault's sheet waits for the user: generous.
+    property int timeoutMs: 180000
 
-    function request(cls: string, url: string): void {
-        link.send(Accounts.fillRequest(cls, url));
+    signal filled
+
+    function request(cls: string, url: string, app: string): void {
+        error = "";
+        waiting = true;
+        timeout.restart();
+        link.send(Accounts.fillRequest(cls, url, app));
     }
 
     ServiceLink {
@@ -25,5 +41,24 @@ Scope {
         client: Accounts.vaultClient
         label: "fill from vault"
         retryMs: 5000
+        onMessage: msg => {
+            if (msg.op !== "fill_request" || (msg.type !== "done" && msg.type !== "failed"))
+                return;
+            root.waiting = false;
+            timeout.stop();
+            if (msg.type === "done")
+                root.filled();
+            else
+                root.error = Accounts.fillError(msg.error ?? "");
+        }
+        onLost: {
+            root.waiting = false;
+            timeout.stop();
+        }
+    }
+    Timer {
+        id: timeout
+        interval: root.timeoutMs
+        onTriggered: root.waiting = false
     }
 }

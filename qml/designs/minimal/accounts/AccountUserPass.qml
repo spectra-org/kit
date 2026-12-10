@@ -9,7 +9,9 @@ import ".."
 //   user, password: what is typed; userShown: the user field shows
 //   userLabel, passLabel, passHint; userPlaceholder, passPlaceholder
 //   fillClass: the form window's class ("" : no fill button); fillUrl: the
-//   server the vault searches for; fillForce: show it without a vault
+//   server the vault searches for; fillApp: the app's name on the vault's
+//   sheet; fillForce: show it without a vault. A press focuses the user
+//   field (the vault types user, Tab, password there).
 Row {
     id: root
 
@@ -23,6 +25,7 @@ Row {
     property string passPlaceholder: ""
     property string fillClass: ""
     property string fillUrl: ""
+    property string fillApp: ""
     property bool fillForce: false
 
     spacing: Look.space.md
@@ -31,6 +34,7 @@ Row {
         visible: root.userShown
         width: (parent.width - Look.space.md) / 2
         label: root.userLabel
+        hint: vaultButton.error
         Row {
             width: parent.width
             spacing: Look.space.sm
@@ -46,6 +50,8 @@ Row {
                 anchors.verticalCenter: userField.verticalCenter
                 cls: root.fillClass
                 url: root.fillUrl
+                app: root.fillApp
+                onAsked: userField.forceActiveFocus()
                 force: root.fillForce
             }
         }
