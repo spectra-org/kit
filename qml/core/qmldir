@@ -1,4 +1,5 @@
 singleton AppScope AppScope.qml
+singleton Fonts Fonts.qml
 singleton Paths Paths.qml
 ServiceLink ServiceLink.qml
 singleton SessionEnv SessionEnv.qml

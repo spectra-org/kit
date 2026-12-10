@@ -476,34 +476,8 @@ Singleton {
         return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
     }
 
-    readonly property string fontDir: Quickshell.env("SPECTRA_FONT_DIR") || (Quickshell.shellDir + "/assets/fonts")
-    readonly property string fontFamily: font === "inter" ? inter.name : font === "geist" ? geist.name : rubik.name
-    readonly property string iconFamily: icons.name
-
-    FontLoader {
-        id: rubik
-        source: "file://" + root.fontDir + "/Rubik.ttf"
-        onStatusChanged: root._check(status, "Rubik.ttf")
-    }
-    FontLoader {
-        id: inter
-        source: "file://" + root.fontDir + "/Inter.ttf"
-        onStatusChanged: root._check(status, "Inter.ttf")
-    }
-    FontLoader {
-        id: geist
-        source: "file://" + root.fontDir + "/Geist.ttf"
-        onStatusChanged: root._check(status, "Geist.ttf")
-    }
-    FontLoader {
-        id: icons
-        source: "file://" + root.fontDir + "/MaterialSymbolsRounded.ttf"
-        onStatusChanged: root._check(status, "MaterialSymbolsRounded.ttf")
-    }
-
-    // One warning per missing file (each loader reports its status once).
-    function _check(status: int, file: string): void {
-        if (status === FontLoader.Error)
-            console.warn("look: font " + file + " not found in " + fontDir + ", using the system font");
-    }
+    // The files are loaded once in core's Fonts; the theme's font picks one.
+    readonly property string fontDir: Fonts.dir
+    readonly property string fontFamily: font === "inter" ? Fonts.inter : font === "geist" ? Fonts.geist : Fonts.rubik
+    readonly property string iconFamily: Fonts.symbols
 }
