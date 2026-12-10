@@ -1,4 +1,5 @@
 import QtQuick
+import "../../../core"
 
 // An add or sign-in-again form run by an app's accounts service
 // (`service`: signin, check, test, add, login, cancel, errorText): the
@@ -12,6 +13,9 @@ import QtQuick
 //   testStep:   the server step; testable: its address is given
 //   lastStep:   the step that submits; stepReady: the other steps' ready
 //   errorExtra: errorText's second argument (undefined: none)
+//   opensBrowser: a browser step of the sign-in this form started opens its
+//              page once (the press on the primary button was the ask);
+//              never otherwise, never a second time by itself
 //   finished(name)
 AccountAddFrame {
     id: add
@@ -29,6 +33,8 @@ AccountAddFrame {
     property bool skipTest: false
     // Enter on an untested server step tests, then goes on if it passed.
     property bool testThenNext: false
+    property bool opensBrowser: false
+    property string openedUrl: ""
     readonly property var signin: service?.signin?.account === name ? service.signin : null
     readonly property var check: service?.check?.account === name ? service.check : null
     readonly property bool passed: check?.step === "done" && check.ok === true && testedKey === formKey
@@ -51,6 +57,10 @@ AccountAddFrame {
     onSigninChanged: {
         if (!busy || !signin)
             return;
+        if (signin.step === "browser" && opensBrowser && (signin.url ?? "") !== "" && signin.url !== openedUrl) {
+            openedUrl = signin.url;
+            AppScope.openUrl(signin.url);
+        }
         if (signin.step === "done") {
             busy = false;
             add.finished(name);
@@ -86,6 +96,7 @@ AccountAddFrame {
     }
     function submit(): void {
         error = "";
+        openedUrl = "";
         busy = true;
         const cb = r => {
             if (!r.ok) {

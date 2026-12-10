@@ -15,7 +15,8 @@ import ".."
 //   labels, shownStep, stepsAgain: the AccountSteps row
 //   title; busyText, busyShown: the busy line
 //   stage, ready: AccountFlow's (Enter runs next only when ready)
-//   backText; browserAgain, browserUrl; primaryText, primaryEnabled,
+//   backText; browserAgain, browserUrl ("Open the page again"); primaryText,
+//   primaryEnabled,
 //   primaryShown
 //   formWidth: the steps' width; flow: chose(advance) after a pick
 //   focusFirst(); nextPressed(), backPressed(); cancelled()
@@ -123,7 +124,7 @@ Item {
         Button {
             visible: frame.browserAgain
             kind: "tonal"
-            text: "Open the browser again"
+            text: "Open the page again"
             onClicked: AppScope.openUrl(frame.browserUrl)
         }
         Button {
