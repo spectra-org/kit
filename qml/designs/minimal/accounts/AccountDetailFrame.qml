@@ -8,10 +8,13 @@ import ".."
 // The frame of a service account's detail (calendar, home): the header
 // (Open in browser), the problem banner with its fix, the app's own
 // rows (the children: sync, facts …), Test connection with its result,
-// then Sign in, Sign out (not for a password file) or Remove (added here).
+// then Sign in, Sign out (not for a password file) or Remove (added here)
+// while actionsShown (off: the app shows its own, e.g. for an account that
+// uses a shared one).
 //   account; icon, tertiary, subtitle (the header); webName: the browser
 //   button's name, shown with webShown; problem, offline, problemText,
-//   fixIcon, fixText (the banner); checking, checkLine (the test)
+//   fixIcon, fixText (the banner); checking, checkLine (the test);
+//   actionsShown (default true): the line and Sign in / Sign out / Remove
 //   signals: openWeb, fix, test, signInAgain, signOut, remove
 Item {
     id: root
@@ -31,6 +34,7 @@ Item {
     property string fixText: ""
     property bool checking: false
     property var checkLine: null
+    property bool actionsShown: true
     default property alias rows: rowsCol.data
 
     signal openWeb
@@ -97,12 +101,14 @@ Item {
             }
 
             Rectangle {
+                visible: root.actionsShown
                 width: parent.width
                 height: Look.stroke.hairline
                 color: Theme.outlineVariant
             }
 
             Row {
+                visible: root.actionsShown
                 spacing: Look.space.sm
 
                 Button {
