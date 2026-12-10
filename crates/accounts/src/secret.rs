@@ -10,6 +10,7 @@ use std::sync::Arc;
 pub use spectra_secret::{PasswordError, SecretError, SecretStore};
 
 use crate::model::{Account, Login};
+use crate::shared::{Shared, SharedFile};
 
 /// The keyring key of an account's main secret: `<app>/<name>`.
 pub fn key(app: &str, name: &str) -> String {
@@ -76,6 +77,47 @@ impl SecretRef {
     }
 }
 
+impl Shared {
+    /// Where its secret comes from: the config's file or command, else the
+    /// keyring at [`Shared::secret`].
+    pub fn secret_ref(&self) -> SecretRef {
+        SecretRef {
+            file: self.password_file.clone(),
+            command: self.password_command.clone(),
+            key: if self.secret.is_empty() {
+                crate::shared::keyring_key(&self.name)
+            } else {
+                self.secret.clone()
+            },
+        }
+    }
+}
+
+/// An account's main secret: the shared account's when it uses one
+/// ([`Account::shared`]), else its own ([`SecretRef::of`] with `prefix`).
+/// `None`: the shared account it names is gone (show "Sign in needed").
+pub fn account_ref(app: &str, a: &Account, prefix: &str, shared: &SharedFile) -> Option<SecretRef> {
+    match a.shared() {
+        Some(n) => shared.find(n).map(Shared::secret_ref),
+        None => Some(SecretRef::of(app, a, prefix, None)),
+    }
+}
+
+/// [`SecretRef::login`] for [`account_ref`]: a shared account gone is
+/// `Needed`.
+pub async fn account_login(
+    app: &str,
+    a: &Account,
+    prefix: &str,
+    shared: &SharedFile,
+    store: &Arc<dyn SecretStore>,
+) -> Result<Login, SecretError> {
+    match account_ref(app, a, prefix, shared) {
+        Some(r) => r.login(store).await,
+        None => Ok(Login::Needed),
+    }
+}
+
 /// Stores a signed-in account's secrets: `(part, secret)`, `None` the main
 /// key.
 pub async fn store_all(
@@ -113,6 +155,7 @@ pub async fn sign_out(
 mod tests {
     use super::*;
     use crate::model::{Fields, Source};
+    use crate::shared::{Shared, SharedFile};
     use spectra_secret::FakeStore;
 
     fn account(fields: serde_json::Value) -> Account {
@@ -174,6 +217,57 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(r.login(&broken).await, Err(SecretError::Locked));
+    }
+
+    fn shared_file() -> SharedFile {
+        let mut f = SharedFile::default();
+        f.put(Shared::new(
+            "nextcloud",
+            "nextcloud",
+            "https://c.example",
+            "alice",
+        ))
+        .unwrap();
+        f
+    }
+
+    #[spectra_rt::test]
+    async fn an_account_using_a_shared_one_takes_its_secret() {
+        let mut a = account(serde_json::json!({"shared": "nextcloud"}));
+        a.source = Source::App;
+        let r = account_ref("calendar", &a, "password", &shared_file()).unwrap();
+        assert_eq!(r.key, "spectra/nextcloud");
+        let s = fake(&[("spectra/nextcloud", "app-pw"), ("calendar/home", "own")]);
+        assert_eq!(r.resolve(&s).await.unwrap(), "app-pw");
+        // Its own login otherwise.
+        let own = account(serde_json::json!({}));
+        let r = account_ref("calendar", &own, "password", &shared_file()).unwrap();
+        assert_eq!(r.key, "calendar/home");
+        // The shared account gone: none, the app shows "Sign in needed".
+        assert_eq!(
+            account_ref("calendar", &a, "password", &SharedFile::default()),
+            None
+        );
+        assert_eq!(
+            account_login("calendar", &a, "password", &SharedFile::default(), &s).await,
+            Ok(Login::Needed)
+        );
+        assert_eq!(
+            account_login("calendar", &a, "password", &shared_file(), &s).await,
+            Ok(Login::Ok)
+        );
+    }
+
+    #[spectra_rt::test]
+    async fn a_config_shared_account_reads_its_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let f = dir.path().join("pw");
+        std::fs::write(&f, "from-sops\n").unwrap();
+        let mut sh = Shared::new("nextcloud", "nextcloud", "https://c.example", "alice");
+        sh.password_file = Some(f);
+        let r = sh.secret_ref();
+        assert!(r.external());
+        assert_eq!(r.resolve(&fake(&[])).await.unwrap(), "from-sops");
     }
 
     #[spectra_rt::test]
