@@ -3,16 +3,18 @@ import "../../../core"
 import "../blocks"
 import ".."
 
-// A user and a password side by side in an add form (each half wide), with
-// "Fill from vault" beside the user while the vault answers (173 VS1).
-// Set the width.
+// A user and a password in an add form: side by side (each half wide), or,
+// while "Fill from vault" shows (173 VS1), the user full width with the
+// button beside it at the field's height and the password under it (half
+// a form left the field a stub beside the button). Set the width.
 //   user, password: what is typed; userShown: the user field shows
 //   userLabel, passLabel, passHint; userPlaceholder, passPlaceholder
 //   fillClass: the form window's class ("" : no fill button); fillUrl: the
 //   server the vault searches for; fillApp: the app's name on the vault's
 //   sheet; fillForce: show it without a vault. A press focuses the user
 //   field (the vault types user, Tab, password there).
-Row {
+//   (read) fillButton: the button (AccountVaultFill); stacked
+Grid {
     id: root
 
     readonly property alias user: userField.text
@@ -27,12 +29,17 @@ Row {
     property string fillUrl: ""
     property string fillApp: ""
     property bool fillForce: false
+    readonly property alias fillButton: vaultButton
+    readonly property bool stacked: userShown && vaultButton.shown
+    readonly property real _cell: stacked ? width : (width - columnSpacing) / 2
 
-    spacing: Look.space.md
+    columns: stacked ? 1 : 2
+    columnSpacing: Look.space.md
+    rowSpacing: Look.space.lg
 
     AccountFormField {
         visible: root.userShown
-        width: (parent.width - Look.space.md) / 2
+        width: root._cell
         label: root.userLabel
         hint: vaultButton.error
         Row {
@@ -47,6 +54,7 @@ Row {
             }
             AccountVaultFill {
                 id: vaultButton
+                height: userField.height
                 anchors.verticalCenter: userField.verticalCenter
                 cls: root.fillClass
                 url: root.fillUrl
@@ -57,7 +65,7 @@ Row {
         }
     }
     AccountFormField {
-        width: (parent.width - Look.space.md) / 2
+        width: root._cell
         label: root.passLabel
         hint: root.passHint
         Field {
