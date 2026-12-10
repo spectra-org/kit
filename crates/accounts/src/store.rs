@@ -18,7 +18,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::Fields;
+use crate::model::{Fields, SHARED};
 
 mod watch;
 pub use watch::Watch;
@@ -75,6 +75,26 @@ pub fn valid_name(name: &str) -> bool {
         && name
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+}
+
+impl Stored {
+    /// An app account that uses the shared account `shared` (its login,
+    /// server and user) and keeps no login of its own.
+    pub fn using_shared(name: &str, kind: &str, shared: &str) -> Self {
+        let mut fields = Fields::new();
+        fields.insert(SHARED.into(), shared.into());
+        Self {
+            name: name.into(),
+            kind: kind.into(),
+            adopted: false,
+            fields,
+        }
+    }
+
+    /// The shared account it uses, if any.
+    pub fn shared(&self) -> Option<&str> {
+        self.fields.get(SHARED).and_then(serde_json::Value::as_str)
+    }
 }
 
 impl Store {
@@ -151,12 +171,18 @@ pub fn load(path: &Path, app: &str) -> Store {
 
 /// Writes the file whole: a temp file (0600) renamed over the old one.
 pub fn save(path: &Path, store: &Store) -> std::io::Result<()> {
+    write_json(path, store)
+}
+
+/// Writes any state file the same way: pretty JSON in a temp file (0600)
+/// renamed over the old one.
+pub(crate) fn write_json<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
     use std::io::Write;
     use std::os::unix::fs::OpenOptionsExt;
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d)?;
     }
-    let text = serde_json::to_string_pretty(store).map_err(std::io::Error::other)?;
+    let text = serde_json::to_string_pretty(value).map_err(std::io::Error::other)?;
     let tmp = path.with_extension("json.tmp");
     let mut f = std::fs::OpenOptions::new()
         .write(true)

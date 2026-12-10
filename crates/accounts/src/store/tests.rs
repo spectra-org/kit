@@ -108,3 +108,16 @@ fn update_and_tidy() {
     s.tidy();
     assert!(s.accounts.is_empty());
 }
+
+#[test]
+fn an_account_using_the_shared_one_names_it_and_old_ones_none() {
+    let s: Store = serde_json::from_str(MUSIC_100).unwrap();
+    assert_eq!(s.find("books").unwrap().shared(), None);
+    let a = Stored::using_shared("cloud", "nextcloud", "nextcloud");
+    assert_eq!(a.shared(), Some("nextcloud"));
+    let v = serde_json::to_value(&a).unwrap();
+    assert_eq!(
+        v,
+        serde_json::json!({"name": "cloud", "kind": "nextcloud", "shared": "nextcloud"})
+    );
+}

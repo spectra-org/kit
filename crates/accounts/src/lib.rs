@@ -14,6 +14,7 @@
 pub mod adopt;
 pub mod merge;
 pub mod model;
+pub mod shared;
 pub mod store;
 pub mod wire;
 
@@ -26,5 +27,6 @@ pub mod secret;
 
 pub use adopt::{Adoption, adopt};
 pub use merge::merge;
-pub use model::{Account, Declared, Fields, Login, Source};
+pub use model::{Account, Declared, Fields, Login, SHARED, Source};
+pub use shared::{Shared, SharedFile};
 pub use store::{Store, Stored};

@@ -10,6 +10,10 @@ use serde_json::Value;
 /// app's own account shape as JSON. Never secrets.
 pub type Fields = serde_json::Map<String, Value>;
 
+/// The field of an app account that names the shared account it uses
+/// ([`crate::shared`]); absent: its own login.
+pub const SHARED: &str = "shared";
+
 /// Where an account comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -106,6 +110,12 @@ impl Account {
 
     pub fn is_locked(&self, field: &str) -> bool {
         self.locked.iter().any(|f| f == field)
+    }
+
+    /// The shared account it uses ([`crate::shared`]), if any: its server,
+    /// user and secret come from there.
+    pub fn shared(&self) -> Option<&str> {
+        self.str(SHARED)
     }
 
     /// A field as text.
