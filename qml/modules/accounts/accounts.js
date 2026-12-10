@@ -105,7 +105,9 @@ const errors = {
     denied: "The sign-in was refused",
     timed_out: "Nothing came back in time",
     cancelled: "Cancelled",
-    code: "That code was not accepted"
+    code: "That code was not accepted",
+    no_shared: "That shared account is gone: sign in again",
+    no_user: "The server did not say who signed in"
 };
 
 function errorText(kind, own) {
@@ -132,4 +134,36 @@ function fromText(a, appWord) {
     if (a?.source === "app")
         return "Added in the " + (appWord ?? "app");
     return "Managed by " + (a?.managed_by || "the config") + " (read-only here: change it there)";
+}
+
+// --- Shared accounts (<state>/spectra/accounts.json) ---------------------
+
+// The row's or facts' words for an account that uses a shared one
+// ("your Nextcloud account"); "" for one with its own login.
+function sharedNote(a, serviceName) {
+    return a?.shared ? "your " + (serviceName ?? "shared") + " account" : "";
+}
+
+// Who a shared account is, in a line ("alice on cloud.example.org").
+function sharedWho(s) {
+    if (!s)
+        return "";
+    const host = (s.url ?? "").replace(/^[a-z]+:\/\//, "").replace(/[/?#].*$/, "");
+    return (s.display_name || s.user || "") + (host ? " on " + host : "");
+}
+
+// --- Fill from the vault (173 VS1) -----------------------------------------
+
+// The vault socket's client name the forms say hello as.
+const vaultClient = "fill";
+
+// The one message a sign-in form sends the vault: which window to fill
+// (its class) and the server, so the vault's own sheet opens pre-searched
+// and types into the form. Never a secret back over the socket (VA1).
+function fillRequest(cls, url) {
+    return {
+        type: "fill_request",
+        class: cls,
+        url: url
+    };
 }
