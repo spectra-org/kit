@@ -9,6 +9,12 @@
 //! (`account`, `form`), `account_answer` (`code`, `secret` + `field`,
 //! `address` to paste, or `choice`), `account_cancel`, `account_logout` (`account`),
 //! `account_remove` (`account`; app accounts only, else `in_config`).
+//!
+//! Shared accounts ([`crate::shared`]): `account_add` with `form.shared`
+//! (a shared account's name) adds an account that uses it, no sign-in;
+//! with `form.share` true a sign-in also becomes the shared account the
+//! other apps can use. `account_remove` of such an account removes it from
+//! the app only; the shared one stays signed in.
 
 use serde::{Deserialize, Serialize};
 
@@ -36,8 +42,12 @@ pub struct AccountView {
     /// With `error`: a kind.
     pub error: Option<String>,
     /// How it signs in: `password`, `token`, `browser`, `device`, `file`
-    /// (a password file or command: the app can't sign it in or out).
+    /// (a password file or command: the app can't sign it in or out),
+    /// `shared` (through the shared account it uses).
     pub auth: String,
+    /// The shared account it uses ([`crate::shared`]); empty: its own login.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub shared: String,
 }
 
 impl AccountView {
@@ -61,6 +71,7 @@ impl AccountView {
                 String::new()
             },
             login: login.as_str().into(),
+            shared: a.shared().unwrap_or_default().into(),
             ..Default::default()
         }
     }
@@ -221,5 +232,11 @@ mod tests {
         let v = AccountView::of(&a, "home.toml", Login::Ok);
         assert!(v.locked.is_empty() && v.managed_by.is_empty());
         assert_eq!(v.source, "app");
+        assert_eq!(v.shared, "");
+        a.fields.insert("shared".into(), "nextcloud".into());
+        assert_eq!(
+            AccountView::of(&a, "home.toml", Login::Ok).shared,
+            "nextcloud"
+        );
     }
 }

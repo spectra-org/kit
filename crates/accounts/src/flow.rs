@@ -21,6 +21,7 @@ use spectra_rt::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_chann
 use crate::model::Fields;
 
 pub mod run;
+pub mod share;
 
 /// How an account signs in; a kind offers some.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
