@@ -1,5 +1,6 @@
 import QtQuick
 import "../../../core"
+import "../../../modules/accounts"
 
 // An add or sign-in-again form run by an app's accounts service
 // (`service`: signin, check, test, add, login, cancel, errorText): the
@@ -16,6 +17,9 @@ import "../../../core"
 //   opensBrowser: a browser step of the sign-in this form started opens its
 //              page once (the press on the primary button was the ask);
 //              never otherwise, never a second time by itself
+//   fillPage:  the server this form signs in to, told to the vault so its
+//              autofill offers that server's logins at the fields (default
+//              formValues.url, else the account's)
 //   finished(name)
 AccountAddFrame {
     id: add
@@ -35,6 +39,10 @@ AccountAddFrame {
     property bool testThenNext: false
     property bool opensBrowser: false
     property string openedUrl: ""
+    property string fillPage: (formValues?.url ?? "") || (again?.url ?? "")
+    readonly property VaultFill vaultPage: VaultFill {
+        page: add.fillPage
+    }
     readonly property var signin: service?.signin?.account === name ? service.signin : null
     readonly property var check: service?.check?.account === name ? service.check : null
     readonly property bool passed: check?.step === "done" && check.ok === true && testedKey === formKey

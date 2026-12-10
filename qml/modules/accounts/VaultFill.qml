@@ -17,6 +17,9 @@ import "accounts.js" as Accounts
 //   error:     the last failure in words ("" : none, or cancelled)
 //   request(cls, url, app): cls the window's class, url the server, app
 //              the name the sheet shows (optional); filled() on done
+//   page:      the server the form signs in to ("" : none): told to the
+//              vault (`fill_page`, by this process), so its autofill offers
+//              that server's logins at the form's fields as on a web page
 Scope {
     id: root
 
@@ -25,8 +28,15 @@ Scope {
     property string error: ""
     // The vault's sheet waits for the user: generous.
     property int timeoutMs: 180000
+    property string page: ""
 
     signal filled
+
+    function announce(): void {
+        if (link.connected && link.versionOk)
+            link.send(Accounts.fillPage(page));
+    }
+    onPageChanged: settle.restart()
 
     function request(cls: string, url: string, app: string): void {
         error = "";
@@ -41,6 +51,10 @@ Scope {
         client: Accounts.vaultClient
         label: "fill from vault"
         retryMs: 5000
+        onHello: ok => {
+            if (ok && root.page !== "")
+                root.announce();
+        }
         onMessage: msg => {
             if (msg.op !== "fill_request" || (msg.type !== "done" && msg.type !== "failed"))
                 return;
@@ -55,6 +69,12 @@ Scope {
             root.waiting = false;
             timeout.stop();
         }
+    }
+    // Typing in the address: tell the vault once it rests.
+    Timer {
+        id: settle
+        interval: 400
+        onTriggered: root.announce()
     }
     Timer {
         id: timeout

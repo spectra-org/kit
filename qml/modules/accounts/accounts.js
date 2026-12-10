@@ -175,6 +175,16 @@ function fillRequest(cls, url, app) {
     return m;
 }
 
+// The address a sign-in form is for (`fill_page`): the vault's autofill
+// takes it as the page of this process's window (only an app of `[fill]
+// request_classes`; dropped with the connection; "" clears it).
+function fillPage(url) {
+    return {
+        type: "fill_page",
+        url: url ?? ""
+    };
+}
+
 // The words for a failed fill ("" : show nothing, e.g. cancelled).
 function fillError(error) {
     const e = error ?? "";
@@ -184,5 +194,7 @@ function fillError(error) {
         return "The vault is busy with another fill";
     if (e.startsWith("fill requests are off"))
         return "Filling from the vault is turned off in its config";
+    if (e.startsWith("no server address"))
+        return "Type the server's address first";
     return "The vault could not fill this: " + e;
 }

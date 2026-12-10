@@ -47,6 +47,10 @@ ShellRoot {
     SharedAccounts {
         id: shared
     }
+    // A form's page: told to the vault once it answers.
+    VaultFill {
+        page: "https://music.example.org"
+    }
 
     // A fake vault: says hello, records what a form sends.
     SocketServer {
@@ -161,6 +165,7 @@ ShellRoot {
                 break;
             case 18:
                 log("vault got " + JSON.stringify(root.got));
+                log("fill_page told=" + root.got.some(l => JSON.parse(l).type === "fill_page" && JSON.parse(l).url === "https://music.example.org"));
                 log("user field focused at send=" + JSON.stringify(root.focusAtSend) + " error=" + fill.error + " waiting=" + fill.waiting);
                 fill.clicked();
                 break;

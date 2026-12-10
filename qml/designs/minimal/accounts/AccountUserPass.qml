@@ -1,3 +1,4 @@
+import Quickshell
 import QtQuick
 import "../../../core"
 import "../blocks"
@@ -9,7 +10,8 @@ import ".."
 // a form left the field a stub beside the button). Set the width.
 //   user, password: what is typed; userShown: the user field shows
 //   userLabel, passLabel, passHint; userPlaceholder, passPlaceholder
-//   fillClass: the form window's class ("" : no fill button); fillUrl: the
+//   fillClass: the form window's class (default this process's AppId, as
+//   the window manager knows it; "" : no fill button); fillUrl: the
 //   server the vault searches for; fillApp: the app's name on the vault's
 //   sheet; fillForce: show it without a vault. A press focuses the user
 //   field (the vault types user, Tab, password there).
@@ -25,7 +27,7 @@ Grid {
     property string passHint: "Goes to the keyring, never to a file."
     property string userPlaceholder: ""
     property string passPlaceholder: ""
-    property string fillClass: ""
+    property string fillClass: Quickshell.appId
     property string fillUrl: ""
     property string fillApp: ""
     property bool fillForce: false
@@ -48,12 +50,14 @@ Grid {
 
             Field {
                 id: userField
+                objectName: "user"
                 width: parent.width - (vaultButton.shown ? vaultButton.width + parent.spacing : 0)
                 fill: Theme.surfaceContainerHighest
                 placeholder: root.userPlaceholder
             }
             AccountVaultFill {
                 id: vaultButton
+                objectName: "fill"
                 height: userField.height
                 anchors.verticalCenter: userField.verticalCenter
                 cls: root.fillClass
@@ -70,6 +74,7 @@ Grid {
         hint: root.passHint
         Field {
             id: passField
+            objectName: "password"
             width: parent.width
             fill: Theme.surfaceContainerHighest
             password: true
