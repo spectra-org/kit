@@ -14,6 +14,7 @@ import "wordkeys.js" as WordKeys
 //   password:    hide the typed text
 //   error:       error ring and icon colour
 //   ring:        focus ring and accent icon on focus (default true)
+//   tabStop:     Tab and Shift+Tab stop here (default true)
 //   fill:        the pill's colour (FieldFrame)
 //   submitIcon:  glyph of the submit button ("" = none)
 //   hint:        quiet text at the end (e.g. a result count; "" = none)
@@ -31,6 +32,7 @@ FocusScope {
     property bool password: false
     property bool error: false
     property bool ring: true
+    property bool tabStop: true
     property color fill: Theme.surfaceContainerHigh
     property string submitIcon: ""
     property string hint: ""
@@ -81,6 +83,7 @@ FocusScope {
         TextInput {
             id: input
             focus: true
+            activeFocusOnTab: root.tabStop
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter

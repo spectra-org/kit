@@ -42,6 +42,7 @@ Column {
         width: root.width
         height: texts.implicitHeight + 2 * Look.space.md
         radius: Look.radiusNormal
+        tabStop: true
         Accessible.role: Accessible.RadioButton
         Accessible.name: title
         Accessible.checkable: true

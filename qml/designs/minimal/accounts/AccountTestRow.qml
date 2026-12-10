@@ -30,11 +30,33 @@ Column {
             onClicked: test.add.runTest(false)
         }
         Label {
+            id: skip
             visible: !test.add.passed && !test.add.skipTest
             anchors.verticalCenter: parent.verticalCenter
             role: "bodyStrong"
             color: Theme.primary
             text: "Continue without testing"
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Link
+            Accessible.name: text
+            Accessible.onPressAction: test.add.skipTest = true
+            Keys.onPressed: e => {
+                if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) {
+                    e.accepted = true;
+                    test.add.skipTest = true;
+                }
+            }
+
+            // Keyboard focus ring.
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -Look.stroke.ringGap
+                radius: Look.radiusSmall
+                color: "transparent"
+                border.width: Look.stroke.ring
+                border.color: Theme.primary
+                opacity: skip.activeFocus ? 1 : 0
+            }
 
             MouseArea {
                 anchors.fill: parent

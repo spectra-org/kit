@@ -17,6 +17,7 @@ ListRow {
 
     height: Look.control.lg * 2
     radius: Look.radiusNormal
+    tabStop: true
     Accessible.name: title
 
     Rectangle {

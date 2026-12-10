@@ -8,7 +8,8 @@ import QtQuick
 //           with an `input`, as Field and SecretField; in tree order)
 //   stage:  anything that changes when other fields show (step, method…)
 //   ready:  next() may run (the primary button's state)
-//   next(), back(); focusFirst(); chose(advance): after a pick, next()
+//   next(), back(); focusFirst() (the first field, else the picked choice
+//   or the first stop); stops(): the step's Tab stops; chose(advance): after a pick, next()
 //   when `advance` and ready, else focus the step's first field
 QtObject {
     id: root
@@ -37,10 +38,36 @@ QtObject {
             walk(form);
         return out;
     }
+    // The step's Tab stops (its own, in Tab order).
+    function stops(): var {
+        const out = [];
+        if (!form)
+            return out;
+        const inside = item => {
+            for (let p = item; p; p = p.parent)
+                if (p === form)
+                    return true;
+            return false;
+        };
+        let cur = form.nextItemInFocusChain(true);
+        while (cur && cur !== form && inside(cur) && !out.includes(cur) && out.length < 100) {
+            out.push(cur);
+            cur = cur.nextItemInFocusChain(true);
+        }
+        return out;
+    }
+    // The first field; on a step without one the picked choice (a
+    // `selected` stop), else its first stop, else the form.
     function focusFirst(): void {
         const f = fields();
-        if (f.length > 0)
+        if (f.length > 0) {
             f[0].forceActiveFocus();
+            return;
+        }
+        const s = stops();
+        const pick = s.find(x => x.selected === true) ?? s[0];
+        if (pick)
+            pick.forceActiveFocus();
         else
             form?.forceActiveFocus();
     }

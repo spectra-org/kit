@@ -18,6 +18,8 @@ import ".."
 //                icon); 1 = all alike
 //   track:       the track's colour (default the field's; on a surface of
 //                that colour, a lower one)
+//   tabStop:     with `interactive`, Tab stops here (a ring) and Left/Right
+//                pick the segment before/after (default false)
 Item {
     id: root
 
@@ -27,6 +29,7 @@ Item {
     property bool equal: false
     property real chosenWeight: 1
     property color track: Theme.surfaceContainerHigh
+    property bool tabStop: false
 
     signal picked(int index)
 
@@ -35,10 +38,37 @@ Item {
 
     Accessible.role: Accessible.PageTabList
 
+    activeFocusOnTab: interactive && tabStop
+    Keys.onPressed: e => {
+        if (!root.interactive || !root.tabStop)
+            return;
+        const step = e.key === Qt.Key_Left ? -1 : e.key === Qt.Key_Right ? 1 : 0;
+        if (step === 0)
+            return;
+        e.accepted = true;
+        const i = root.current + step;
+        if (i >= 0 && i < root.options.length)
+            root.picked(i);
+    }
+
     Rectangle {
         anchors.fill: parent
         radius: Look.radiusFull
         color: root.track
+    }
+
+    // Keyboard focus ring.
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -Look.stroke.ringGap
+        radius: Look.radiusFull
+        color: "transparent"
+        border.width: Look.stroke.ring
+        border.color: Theme.primary
+        opacity: root.activeFocus ? 1 : 0
+        Behavior on opacity {
+            SmallAnim {}
+        }
     }
 
     Row {
