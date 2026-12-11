@@ -1,6 +1,6 @@
 //! Cross-repo pins (145): a repo names each Spectra repo it uses twice, as
 //! Cargo git dependencies (`tag = "v…"`) and as a flake input
-//! (`?ref=refs/tags/v…`); both, and the two locks, must name one tag. A local
+//! (`?ref=refs/tags/v…`); both, and the two locks, must name one tag (or, between releases, one commit: `rev`). A local
 //! override in flake.lock (tools/workspace, the export's dry run) is skipped.
 
 use std::collections::BTreeMap;
@@ -35,7 +35,7 @@ fn cargo_toml(rel: &str, text: &str, pins: &mut Pins, bad: &mut Vec<String>) {
         let Some((repo, _)) = repo_of(git) else {
             continue;
         };
-        match value(line, "tag") {
+        match value(line, "tag").or_else(|| value(line, "rev")) {
             Some(t) => pins
                 .entry(repo.into())
                 .or_default()
@@ -50,7 +50,10 @@ fn cargo_lock(text: &str, pins: &mut Pins) {
         let Some((repo, rest)) = repo_of(line) else {
             continue;
         };
-        if let Some(t) = value(rest, "?tag=").map(|t| t.split('#').next().unwrap_or(t)) {
+        if let Some(t) = value(rest, "?tag=")
+            .or_else(|| value(rest, "?rev="))
+            .map(|t| t.split('#').next().unwrap_or(t))
+        {
             pins.entry(repo.into())
                 .or_default()
                 .push(("Cargo.lock".into(), t.into()));
@@ -65,6 +68,7 @@ fn flake_nix(text: &str, pins: &mut Pins) {
         };
         let tag = rest
             .split_once("ref=refs/tags/")
+            .or_else(|| rest.split_once("rev="))
             .map(|(_, t)| t)
             .map(|t| t.split(['"', '&']).next().unwrap_or(t));
         let tag = tag.map_or_else(|| "(no tag)".to_string(), str::to_string);
@@ -90,7 +94,9 @@ fn flake_lock(text: &str, pins: &mut Pins) {
             repo_of(url).map(|(r, _)| r.to_string())
         };
         let Some(repo) = repo else { continue };
-        let tag = value(obj, "\"ref\"").unwrap_or("(no tag)");
+        let tag = value(obj, "\"rev\"")
+            .or_else(|| value(obj, "\"ref\""))
+            .unwrap_or("(no tag)");
         let tag = tag.strip_prefix("refs/tags/").unwrap_or(tag);
         pins.entry(repo)
             .or_default()
@@ -167,6 +173,22 @@ mod tests {
         assert!(bad.is_empty());
         let tags: Vec<&str> = p["kit"].iter().map(|(_, t)| t.as_str()).collect();
         assert_eq!(tags, ["v0.3.0"; 4]);
+    }
+
+    #[test]
+    fn a_commit_pin_reads_like_a_tag() {
+        let r = "0123abc";
+        let (p, bad) = pins(
+            &format!("a = {{ git = \"https://github.com/spectra-org/kit\", rev = \"{r}\" }}\n"),
+            &format!("kit = {{\n url = \"git+https://github.com/spectra-org/kit?rev={r}\";\n"),
+            &format!("source = \"git+https://github.com/spectra-org/kit?rev={r}#{r}\"\n"),
+            &format!(
+                "\"original\": {{\n \"rev\": \"{r}\",\n \"type\": \"git\",\n \"url\": \"https://github.com/spectra-org/kit\"\n }}"
+            ),
+        );
+        assert!(bad.is_empty(), "{bad:?}");
+        let at: Vec<&str> = p["kit"].iter().map(|(_, t)| t.as_str()).collect();
+        assert_eq!(at, [r; 4]);
     }
 
     #[test]
