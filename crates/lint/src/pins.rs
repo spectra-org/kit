@@ -1,6 +1,6 @@
 //! Cross-repo pins (145): a repo names each Spectra repo it uses twice, as
 //! Cargo git dependencies (`tag = "v…"`) and as a flake input
-//! (`?ref=refs/tags/v…`); both, and the two locks, must name one tag (or, between releases, one commit: `rev`). A local
+//! (`?ref=refs/tags/v…`); both, and the two locks, must name one tag (or, between releases, its master branch: `branch = "master"`, `?ref=master`; or one commit, `rev`). A local
 //! override in flake.lock (tools/workspace, the export's dry run) is skipped.
 
 use std::collections::BTreeMap;
@@ -35,7 +35,10 @@ fn cargo_toml(rel: &str, text: &str, pins: &mut Pins, bad: &mut Vec<String>) {
         let Some((repo, _)) = repo_of(git) else {
             continue;
         };
-        match value(line, "tag").or_else(|| value(line, "rev")) {
+        match value(line, "tag")
+            .or_else(|| value(line, "rev"))
+            .or_else(|| value(line, "branch").filter(|b| *b == "master"))
+        {
             Some(t) => pins
                 .entry(repo.into())
                 .or_default()
@@ -52,6 +55,7 @@ fn cargo_lock(text: &str, pins: &mut Pins) {
         };
         if let Some(t) = value(rest, "?tag=")
             .or_else(|| value(rest, "?rev="))
+            .or_else(|| value(rest, "?branch="))
             .map(|t| t.split('#').next().unwrap_or(t))
         {
             pins.entry(repo.into())
@@ -69,6 +73,7 @@ fn flake_nix(text: &str, pins: &mut Pins) {
         let tag = rest
             .split_once("ref=refs/tags/")
             .or_else(|| rest.split_once("rev="))
+            .or_else(|| rest.split_once("ref="))
             .map(|(_, t)| t)
             .map(|t| t.split(['"', '&']).next().unwrap_or(t));
         let tag = tag.map_or_else(|| "(no tag)".to_string(), str::to_string);
@@ -189,6 +194,19 @@ mod tests {
         assert!(bad.is_empty(), "{bad:?}");
         let at: Vec<&str> = p["kit"].iter().map(|(_, t)| t.as_str()).collect();
         assert_eq!(at, [r; 4]);
+    }
+
+    #[test]
+    fn the_master_branch_reads_like_a_tag() {
+        let (p, bad) = pins(
+            "a = { git = \"https://github.com/spectra-org/kit\", branch = \"master\" }\n",
+            "kit = {\n url = \"git+https://github.com/spectra-org/kit?ref=master\";\n",
+            "source = \"git+https://github.com/spectra-org/kit?branch=master#abc\"\n",
+            "\"original\": {\n \"ref\": \"master\",\n \"type\": \"git\",\n \"url\": \"https://github.com/spectra-org/kit\"\n }",
+        );
+        assert!(bad.is_empty(), "{bad:?}");
+        let at: Vec<&str> = p["kit"].iter().map(|(_, t)| t.as_str()).collect();
+        assert_eq!(at, ["master"; 4]);
     }
 
     #[test]
