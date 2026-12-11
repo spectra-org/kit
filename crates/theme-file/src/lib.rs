@@ -5,6 +5,9 @@
 
 pub mod base16;
 pub mod scheme_yaml;
+mod source;
+
+pub use source::{ENV as SOURCE_ENV, ThemeSettings, ThemeSource};
 
 use std::collections::BTreeMap;
 

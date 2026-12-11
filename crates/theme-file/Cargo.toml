@@ -8,5 +8,6 @@ license.workspace = true
 # that follows Spectra's colours (116, 117): the shared QML kit, the apps,
 # spectra-theming. A kit crate: no Spectra crate, no runtime.
 [dependencies]
+schemars = "1.2.3"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

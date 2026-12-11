@@ -94,3 +94,20 @@ fn newer_and_broken_files_are_refused() {
     assert_eq!(ThemeFile::parse(r#"{"version": 2}"#), Err(Error::Newer(2)));
     assert!(matches!(ThemeFile::parse("{"), Err(Error::Invalid(_))));
 }
+
+#[test]
+fn theme_source_reads_the_four_words_and_defaults_to_auto() {
+    #[derive(serde::Deserialize)]
+    struct C {
+        #[serde(default)]
+        theme: crate::ThemeSettings,
+    }
+    let read = |t: &str| serde_json::from_str::<C>(t).map(|c| c.theme.source);
+    assert_eq!(read("{}").unwrap(), crate::ThemeSource::Auto);
+    for w in ["auto", "spectra", "desktop", "builtin"] {
+        let s = read(&format!("{{\"theme\":{{\"source\":\"{w}\"}}}}")).unwrap();
+        assert_eq!(s.as_str(), w);
+    }
+    assert!(read("{\"theme\":{\"source\":\"kde\"}}").is_err());
+    assert!(read("{\"theme\":{\"sauce\":\"auto\"}}").is_err());
+}
