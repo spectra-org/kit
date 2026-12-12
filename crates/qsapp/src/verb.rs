@@ -5,11 +5,15 @@ pub enum Verb {
     Open,
     /// Close it when it has the focus here, else as Open.
     Toggle,
-    /// Close it: hide it, or end the app with `close = "quit"` (nothing
+    /// Close it: hide it, or end the app with `open|toggle|close|quit|colours] [--qs = "quit"` (nothing
     /// when none runs).
     Close,
     /// End the app process (082 round 2; nothing when none runs).
     Quit,
+    /// Print the desktop's light/dark and accent colour from the portal,
+    /// a JSON line now and one per change (179, `portal`); the QML kit's
+    /// Theme runs it. Never asks or starts the app.
+    Colours,
 }
 
 impl Verb {
@@ -19,6 +23,7 @@ impl Verb {
             Verb::Toggle => "toggle",
             Verb::Close => "close",
             Verb::Quit => "quit",
+            Verb::Colours => "colours",
         }
     }
 
@@ -29,6 +34,7 @@ impl Verb {
             "toggle" => Verb::Toggle,
             "close" => Verb::Close,
             "quit" => Verb::Quit,
+            "colours" => Verb::Colours,
             _ => return None,
         })
     }

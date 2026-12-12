@@ -1088,7 +1088,9 @@ dependencies = [
  "anyhow",
  "rustix",
  "serde_json",
+ "spectra-rt",
  "tempfile",
+ "zbus",
 ]
 
 [[package]]

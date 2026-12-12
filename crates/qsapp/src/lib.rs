@@ -16,10 +16,15 @@ use std::process::{Command, Stdio};
 
 use anyhow::Context;
 
+pub mod portal;
 pub mod qs;
 mod verb;
 
 pub use verb::{Args, Verb};
+
+/// Set for the app's qs: the app's binary (the service's), whose
+/// `app colours` the QML kit's Theme runs.
+pub const APP_BIN_ENV: &str = "SPECTRA_APP_BIN";
 
 /// What differs between apps.
 #[derive(Clone, Copy, Debug)]
@@ -143,6 +148,14 @@ fn start(spec: &Spec, qs: &Path, entry: &Path, log: &Path) -> anyhow::Result<u32
     {
         cmd.env(spec.service_env, me);
     }
+    // The kit's Theme runs `<it> app colours` for the desktop's colours (179).
+    match std::env::var_os(spec.service_env).filter(|v| !v.is_empty()) {
+        Some(bin) => cmd.env(APP_BIN_ENV, bin),
+        None => match std::env::current_exe() {
+            Ok(me) => cmd.env(APP_BIN_ENV, me),
+            Err(_) => &mut cmd,
+        },
+    };
     cmd.arg("-p")
         .arg(entry)
         .stdin(Stdio::null())
@@ -174,6 +187,10 @@ pub fn run(
     verb: Verb,
     log: &Path,
 ) -> anyhow::Result<Outcome> {
+    if verb == Verb::Colours {
+        portal::colours()?;
+        return Ok(Outcome::Asked);
+    }
     let entry = spec.entry(shell_dir);
     let entry = std::fs::canonicalize(&entry).with_context(|| {
         format!(
@@ -207,6 +224,9 @@ pub fn run(
 /// The whole `<app> app` command: the shell dir (given or default), the qs
 /// for it, then [`run`]; prints what happened. `log`: the app's output.
 pub fn command(spec: &Spec, args: Args, log: &Path) -> anyhow::Result<()> {
+    if args.verb == Verb::Colours {
+        return portal::colours();
+    }
     let dir = args.shell_dir.unwrap_or_else(|| spec.default_dir());
     let entry = spec.entry(&dir);
     let entry = std::fs::canonicalize(&entry).unwrap_or(entry);
