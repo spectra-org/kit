@@ -12,7 +12,7 @@ Singleton {
     id: root
 
     // Variables shell.qml overrides with `//@ pragma Env`.
-    readonly property var overridden: ["QT_QPA_PLATFORMTHEME"]
+    readonly property var overridden: ["QT_QPA_PLATFORMTHEME", "SPECTRA_THEME_SOURCE"]
     // Lists what `spectra shell` added for qs alone (mesa_glthread,
     // QSG_RHI_BACKEND): unset again for the apps.
     readonly property string marker: "SPECTRA_SHELL_ENV"

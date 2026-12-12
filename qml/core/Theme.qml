@@ -4,7 +4,8 @@ import Quickshell
 import QtQuick
 
 // Colour roles. Values come from ThemeFile (Spectra's theme.json, the same
-// values as state.theme), so every app with this kit follows it live. The
+// values as state.theme), so every app with this kit follows it live;
+// without it, from the desktop (DesktopColours, 179). The
 // built-in default must stay identical to
 // crates/theme-file/schemes/catppuccin-macchiato.json. Data only.
 // A wallpaper scheme may be light (`dark` false); a change of colours
@@ -12,7 +13,22 @@ import QtQuick
 Singleton {
     id: root
 
-    readonly property var _data: ThemeFile.data
+    // Where the colours come from (179): `auto` (Spectra's theme.json, else
+    // the desktop's, else built in), `spectra`, `desktop` or `builtin`; the
+    // app's `[theme] source`, as SPECTRA_THEME_SOURCE. The shell sets
+    // `spectra`: it is the desktop.
+    property string follow: ["spectra", "desktop", "builtin"].includes(Quickshell.env("SPECTRA_THEME_SOURCE")) ? Quickshell.env("SPECTRA_THEME_SOURCE") : "auto"
+    readonly property var _data: follow === "auto" || follow === "spectra" ? ThemeFile.data : null
+    readonly property bool _wantsDesktop: follow === "desktop" || (follow === "auto" && _data === null)
+    // The desktop's colours while they may apply ({colours, mode}; the
+    // portal's accent alone also `have: null`), else null.
+    readonly property var _desktop: _wantsDesktop ? (desktop.item?.result ?? null) : null
+    // The built-in roles the portal's accent is mixed with.
+    readonly property var _builtin: ({
+            surface: "#24273a",
+            onPrimary: "#181926",
+            onSurface: "#cad3f5"
+        })
     // The scheme, light or dark, and the picture it was made from: they
     // change with the colours (below), not before them.
     property string scheme: "catppuccin-macchiato"
@@ -78,11 +94,17 @@ Singleton {
     }
 
     function _incoming() {
-        const d = _data;
+        const desk = _data === null ? _desktop : null;
+        const d = _data ?? (desk === null ? null : {
+                colours: desk.colours,
+                scheme: "desktop",
+                mode: desk.mode
+            });
         const colours = d?.colours ?? null;
         const next = {
             colours: colours ?? {},
-            have: colours,
+            // The portal's accent alone keeps the built-in palette roles.
+            have: desk?.have === null ? null : colours,
             scheme: d?.scheme ?? "catppuccin-macchiato",
             mode: d?.mode ?? "dark",
             source: d?.source ?? ""
@@ -127,7 +149,14 @@ Singleton {
         _started = true;
     }
     on_DataChanged: _incoming()
+    on_DesktopChanged: _incoming()
     Component.onCompleted: _incoming()
+
+    LazyLoader {
+        id: desktop
+        active: root._wantsDesktop
+        source: Qt.resolvedUrl("DesktopColours.qml")
+    }
 
     Timer {
         id: pictureTimer
@@ -162,7 +191,7 @@ Singleton {
     property color onTertiary
     readonly property color tertiaryContainer: _c("tertiaryContainer", "#554b72")
     property color onTertiaryContainer
-    readonly property color surface: _c("surface", "#24273a")
+    readonly property color surface: _c("surface", _builtin.surface)
     readonly property color surfaceContainerLowest: _c("surfaceContainerLowest", "#181926")
     readonly property color surfaceContainerLow: _c("surfaceContainerLow", "#181926")
     readonly property color surfaceContainer: _c("surfaceContainer", "#1e2030")
@@ -204,7 +233,7 @@ Singleton {
     Binding {
         target: root
         property: "onPrimary"
-        value: root._c("onPrimary", "#181926")
+        value: root._c("onPrimary", root._builtin.onPrimary)
     }
     Binding {
         target: root
@@ -234,7 +263,7 @@ Singleton {
     Binding {
         target: root
         property: "onSurface"
-        value: root._c("onSurface", "#cad3f5")
+        value: root._c("onSurface", root._builtin.onSurface)
     }
     Binding {
         target: root
