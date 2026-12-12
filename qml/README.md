@@ -4,12 +4,27 @@ The QML every Spectra app window shares with the shell (144, 117): the colour ro
 
 ## How it works now
 
-- `core/`: `Theme` (colour roles), `ThemeFile` (reads `$XDG_STATE_HOME/spectra/theme.json`, the contract of `crates/theme-file`), `SessionEnv`, `Fonts` (the bundled font files loaded once; Look picks the theme's family from them), `AppScope` (an app started in its own systemd scope under app.slice, so a restart of the shell's service leaves it running; `openUrl` opens a link through xdg-open that way), `Paths`, `ServiceLink` (a service socket with reconnect).
+- `core/`: `Theme` (colour roles; without Spectra the desktop's, `DesktopColours`, below), `ThemeFile` (reads `$XDG_STATE_HOME/spectra/theme.json`, the contract of `crates/theme-file`), `SessionEnv`, `Fonts` (the bundled font files loaded once; Look picks the theme's family from them), `AppScope` (an app started in its own systemd scope under app.slice, so a restart of the shell's service leaves it running; `openUrl` opens a link through xdg-open that way), `Paths`, `ServiceLink` (a service socket with reconnect).
 - `designs/minimal/`: `Look` (the one size/spacing/type scale), `AppWindow`, `SelectionRing`, `CalendarMenu`, `blocks/` (Surface, Button, Field, StyledListView, … and the tint shader), `motion/`, `accounts/` (the accounts page, 106; the shared-account choice and share box, 174; Fill from vault, 173).
 - `modules/`: `accounts/` (`accounts.js` the words; `SharedAccounts` the shared accounts file; `VaultFill` the vault link for Fill from vault), `windows/` (AppLink, window memory, the key engine).
 - `assets/fonts`: an ignored link the dev shell makes (`nix/fonts.nix`).
 - Users link it in at the kit's own paths, so its relative imports (`../../../core`) resolve in their tree: `shell/` links every part (its `core/` and `designs/minimal/` keep their own qmldir for their own files); the apps' `shell/` link the parts they use (listed in their `links.txt`). Quickshell resolves imports by the path in the tree, not the link's target.
 - Nix: `.#spectra-qml-kit` ([`shell: nix/package.nix`](https://github.com/spectra-org/shell/blob/master/nix/package.nix)) is the kit as files with shaders built and fonts copied; its `linkIn <dir>` turns a tree's links into the kit into copies from the package. The shell's and the apps' packages use it, so none of them reads `qml` or `shell/` from the source.
+
+
+## Desktop colours (179)
+
+Theme's order: Spectra's theme.json (or the app's own theme file, `ThemeFile.fallback`) → the desktop's colours → the built-in Catppuccin Macchiato. `SPECTRA_THEME_SOURCE` (an app's `[theme] source`, `spectra-theme-file`'s `ThemeSource`) picks: `auto` (default, that order), `spectra` (never the desktop; the shell's choice, it is the desktop), `desktop` (even while Spectra runs), `builtin`. `SessionEnv` restores it for apps the shell starts. `DesktopColours` is loaded (LazyLoader) only while the desktop may apply, so under Spectra nothing runs and nothing changes.
+
+- **KDE** (`XDG_CURRENT_DESKTOP` has `KDE`): the colour scheme from `$XDG_CONFIG_HOME/kdeglobals`, watched. Read from the file, not Qt's palette: the apps set `QT_QPA_PLATFORMTHEME=gtk3` (icons), and a Nix-built qs may not load the system's Plasma platform plugin; the file has KDE's own roles (Negative, Neutral, Positive, Visited), Qt's palette does not. Mapping (`desktop-colours.js`, `mix(a, b, t)`: `a` moved `t` toward `b`):
+  - surfaceContainer = Window; surface and surfaceContainerLowest = View; surfaceContainerLow = mix(View, Window, .5); surfaceContainerHigh = Button; surfaceContainerHighest and outlineVariant = mix(Button, View text, .1)
+  - onSurface, on*Container = View text; outline = View ForegroundInactive; onSurfaceVariant = mix(text, inactive, .5)
+  - primary and blue = Selection; onPrimary, onSecondary, onTertiary, onError = Selection text; primaryContainer = mix(View, Selection, .3); secondary = ForegroundLink, secondaryContainer = mix(View, Link, .2)
+  - error and red = ForegroundNegative, errorContainer = mix(View, Negative, .25); tertiary and mauve = ForegroundVisited, tertiaryContainer = mix(View, Visited, .3); yellow = ForegroundNeutral; green = ForegroundPositive
+  - mode: light when View's luminance ≥ .5. A role the scheme lacks keeps the built-in one; a kdeglobals without Window, View or Selection colours (a fresh account) falls to the portal.
+- **Elsewhere** (GNOME, KDE without colours): the portal's `org.freedesktop.appearance` `accent-color` through the app's helper, `$SPECTRA_APP_BIN app colours` (`spectra-qsapp`: one JSON line now and per change; Quickshell has no D-Bus). The built-in scheme with primary = accent, primaryContainer = mix(surface, accent, .3), onPrimary light on a dark accent. The built-in scheme has no light variant yet: `color-scheme` light keeps it dark. Without `SPECTRA_APP_BIN` (an app not started through `spectra-qsapp`) only KDE's scheme applies.
+- Probe: `nix develop -c tools/desktop-colours-test/run.sh` (offscreen, temp XDG dirs, a fake kdeglobals and a fake helper, no D-Bus).
+- For an app's docs ("on another desktop"): `[theme] source = "auto" | "spectra" | "desktop" | "builtin"` in the app's config; on Plasma the app follows the colour scheme with nothing set.
 
 ## Files
 

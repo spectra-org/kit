@@ -10,6 +10,7 @@ Read the root AGENTS.md and [shell: shell/AGENTS.md](https://github.com/spectra-
 
 ## Gotchas
 - `core/qmldir` and `designs/minimal/qmldir` list the kit's types only; the shell's own `core/qmldir` and `designs/minimal/qmldir` list them again beside the shell's, and so does each app's `designs/minimal/qmldir`. A new kit type goes in all of them.
+- The shell links `core/` file by file: a new core file (`DesktopColours.qml`, `desktop-colours.js`) needs a line in the shell's `links.txt` and its `core/qmldir` at the next kit bump; the apps link `core/` whole.
 - `assets/fonts` is an ignored link from the dev shell; never commit it.
 - The packages never copy `qml` from the source: they take `.#spectra-qml-kit` through `linkIn`.
 
