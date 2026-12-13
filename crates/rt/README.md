@@ -5,7 +5,7 @@ The async runtime facade (071): one front over the smol family, so no crate name
 ## How it works now
 
 - `spawn`, `spawn_blocking`, `block_on`, `JoinHandle` (detaches on drop), `JoinSet`, `select!`
-- `sync`: broadcast (lagging), mpsc, oneshot, watch, `Notify`
+- `sync`: broadcast (lagging), mpsc, oneshot, watch, `Notify`, an async `Mutex` (held across an await)
 - `time`: `sleep`, `timeout`, `interval`, `Instant` (follows the test clock)
 - `io` (with `Async` for a raw fd), `net` (Unix, TCP), `process`, `fs`, `future`, `stream`
 - `wakes`: debug counters per wake source (timers count by call site when they fire); off until `enable`, then one atomic load per count (146)

@@ -122,6 +122,9 @@ async fn a_keyring_is_one_client_of_the_secret_service() {
     let bus = bus_or_skip!();
     let (_server, state) = start_on_bus(&bus.address, false).await;
     let k = Keyring::at_address(bus.address.clone(), "test");
+    // The first calls at once (a sign-in stores, then reads at once).
+    let (a, b) = spectra_rt::future::zip(k.get("music/a"), k.get("music/b")).await;
+    assert_eq!((a, b), (Ok(None), Ok(None)));
     for _ in 0..3 {
         k.set("music/x", "s").await.unwrap();
         assert_eq!(k.get("music/x").await.unwrap().as_deref(), Some("s"));

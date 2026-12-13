@@ -66,7 +66,7 @@ impl Keyring {
     {
         match f(self.opened.service().await?).await {
             Err(e) if e != SecretError::Locked => {
-                self.opened.reset();
+                self.opened.reset().await;
                 f(self.opened.service().await?).await
             }
             r => r,
@@ -119,9 +119,9 @@ impl Keyring {
         loop {
             match self.watch_once().await {
                 Ok(true) => return,
-                Ok(false) => self.opened.reset(),
+                Ok(false) => self.opened.reset().await,
                 Err(_) => {
-                    self.opened.reset();
+                    self.opened.reset().await;
                     self.until_owner_changes().await
                 }
             }

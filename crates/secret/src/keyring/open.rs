@@ -2,12 +2,13 @@
 //! on first use and kept. gnome-keyring registers a client from a queued
 //! callback while the client's first call may already be handled: a new
 //! connection per call (each a new client) and a new session per call made
-//! it abort in OpenSession. After a failure both are dropped and made anew
-//! (the daemon restarted, or the bus went away).
+//! it abort in OpenSession. Calls at once wait for the first to open them.
+//! After a failure both are dropped and made anew (the daemon restarted).
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use oo7::dbus::Service;
+use spectra_rt::sync::Mutex;
 
 use crate::SecretError;
 
@@ -20,59 +21,62 @@ pub(super) enum Bus {
     Given(zbus::Connection),
 }
 
+#[derive(Default)]
+struct Open {
+    connection: Option<zbus::Connection>,
+    service: Option<Arc<Service>>,
+}
+
 pub(super) struct Opened {
     bus: Bus,
-    connection: Mutex<Option<zbus::Connection>>,
-    service: Mutex<Option<Arc<Service>>>,
+    open: Mutex<Open>,
 }
 
 impl Opened {
     pub(super) fn new(bus: Bus) -> Self {
         Self {
             bus,
-            connection: Mutex::new(None),
-            service: Mutex::new(None),
+            open: Mutex::new(Open::default()),
         }
     }
 
     pub(super) async fn connection(&self) -> Result<zbus::Connection, SecretError> {
+        let mut o = self.open.lock().await;
+        self.connect(&mut o).await
+    }
+
+    async fn connect(&self, o: &mut Open) -> Result<zbus::Connection, SecretError> {
         let addr: Option<&str> = match &self.bus {
             Bus::Given(c) => return Ok(c.clone()),
             Bus::Session => None,
             #[cfg(test)]
             Bus::Address(a) => Some(a.as_str()),
         };
-        if let Some(c) = self.connection.lock().unwrap().clone() {
-            return Ok(c);
+        if let Some(c) = &o.connection {
+            return Ok(c.clone());
         }
-        let built = match addr {
+        let c = match addr {
             None => zbus::Connection::session().await,
             Some(a) => zbus::connection::Builder::address(a).build().await,
-        };
-        let c = built.map_err(|_| SecretError::Unavailable)?;
-        // Two first calls at once: the first one stored wins.
-        Ok(self.connection.lock().unwrap().get_or_insert(c).clone())
+        }
+        .map_err(|_| SecretError::Unavailable)?;
+        Ok(o.connection.insert(c).clone())
     }
 
     pub(super) async fn service(&self) -> Result<Arc<Service>, SecretError> {
-        if let Some(s) = self.service.lock().unwrap().clone() {
-            return Ok(s);
+        let mut o = self.open.lock().await;
+        if let Some(s) = &o.service {
+            return Ok(s.clone());
         }
-        let c = self.connection().await?;
+        let c = self.connect(&mut o).await?;
         let s = Service::new_with_connection(&c)
             .await
             .map_err(|_| SecretError::Unavailable)?;
-        Ok(self
-            .service
-            .lock()
-            .unwrap()
-            .get_or_insert(Arc::new(s))
-            .clone())
+        Ok(o.service.insert(Arc::new(s)).clone())
     }
 
     /// Forgets the session and an own connection: the next call opens anew.
-    pub(super) fn reset(&self) {
-        self.service.lock().unwrap().take();
-        self.connection.lock().unwrap().take();
+    pub(super) async fn reset(&self) {
+        *self.open.lock().await = Open::default();
     }
 }
