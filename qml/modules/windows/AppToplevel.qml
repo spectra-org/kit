@@ -32,7 +32,14 @@ import QtQuick
 //   toplevel, found, focused, onCurrent
 //   placed(): found the first time (after the float request)
 //   raise(): onto the current workspace (centred again in mode float when
-//            the monitor changed) and focused
+//            the monitor changed) and focused; without Hyprland: remap()
+//
+// Without Hyprland (no HYPRLAND_INSTANCE_SIGNATURE: KDE, GNOME) nothing is
+// searched or dispatched: placed at once, the desktop places the window;
+// `focused` is the window's own `windowActive`; raise() asks the window
+// to map again (remap), which the desktop puts on the current desktop and
+// output and focuses.
+//   hyprland, windowActive (set by the window), remap()
 QtObject {
     id: root
 
@@ -46,9 +53,13 @@ QtObject {
     property var geometry: null
 
     signal placed
+    signal remap
+
+    readonly property bool hyprland: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? "") !== ""
+    property bool windowActive: false
 
     readonly property var toplevel: {
-        if (!active || title === "")
+        if (!active || title === "" || !hyprland)
             return null;
         const pid = Quickshell.processId;
         return Hyprland.toplevels.values.find(t => t.title === title && t.lastIpcObject?.pid === pid) ?? null;
@@ -57,7 +68,7 @@ QtObject {
     readonly property bool onCurrent: found && toplevel.workspace !== null && toplevel.workspace === Hyprland.focusedWorkspace
     // Quickshell keeps `activated` after a switch to an empty workspace:
     // focused only on the current one.
-    readonly property bool focused: onCurrent && toplevel?.activated === true
+    readonly property bool focused: hyprland ? onCurrent && toplevel?.activated === true : active && windowActive
     readonly property string selector: found ? "address:0x" + toplevel.address : ""
 
     // The fixed float size is freed once placed (mode float).
@@ -84,7 +95,8 @@ QtObject {
     function placedNow(): void {
         donePlacing = true;
         placed();
-        settle.restart();
+        if (hyprland)
+            settle.restart();
     }
     property Timer moveLater: Timer {
         interval: 120
@@ -99,8 +111,10 @@ QtObject {
         tries = 0;
         tracking = false;
         moveLater.stop();
-        if (active)
+        if (active && hyprland)
             search.start();
+        else if (active)
+            placedNow();
         else {
             donePlacing = false;
             handled = false;
@@ -108,7 +122,7 @@ QtObject {
     }
     // A new window of ours: look at once rather than at the next poll.
     property Connections opened: Connections {
-        target: root.active && !root.found ? Hyprland : null
+        target: root.hyprland && root.active && !root.found ? Hyprland : null
         function onRawEvent(e) {
             if (e.name === "openwindow")
                 Hyprland.refreshToplevels();
@@ -132,8 +146,10 @@ QtObject {
         }
     }
     Component.onCompleted: {
-        if (active)
+        if (active && hyprland)
             search.start();
+        else if (active)
+            placedNow();
     }
 
     // --- Where it is (track) -------------------------------------------------
@@ -245,6 +261,10 @@ QtObject {
     }
 
     function raise(): void {
+        if (!hyprland) {
+            remap();
+            return;
+        }
         if (!found)
             return;
         const ws = Hyprland.focusedWorkspace;

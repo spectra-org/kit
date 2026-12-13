@@ -26,6 +26,12 @@ Theme's order: Spectra's theme.json (or the app's own theme file, `ThemeFile.fal
 - Probe: `nix develop -c tools/desktop-colours-test/run.sh` (offscreen, temp XDG dirs, a fake kdeglobals and a fake helper, no D-Bus).
 - For an app's docs ("on another desktop"): `[theme] source = "auto" | "spectra" | "desktop" | "builtin"` in the app's config; on Plasma the app follows the colour scheme with nothing set.
 
+
+## App windows without Hyprland (179)
+
+`AppWindow` on KDE, GNOME or any desktop without `HYPRLAND_INSTANCE_SIGNATURE`: the desktop places the window (a Wayland app can neither see nor set its position). Nothing is searched or dispatched (`AppToplevel.hyprland` false), so the window maps resizable at once (no fixed-size map: that is Hyprland's float request, and it kept KWin from resizing or maximizing it for the 5 s the search took). With `memory` it opens at the size it was left at and maximized if it was (WindowMemory's `"desktop": {maximized, w, h}`, saved 250 ms after a change and on close; w, h only while not maximized); `focused` is the window's own active state; `raise()` maps it again, so the desktop puts it on the current virtual desktop and output and focuses it. On Hyprland nothing changed: Hyprland and the per-monitor memory place it.
+- Probe: `nix develop -c tools/window-test/run.sh` (offscreen, temp dirs, no D-Bus, no Hyprland).
+
 ## Files
 
 - `core/`, `designs/minimal/`, `modules/`: the QML; [`shell: nix/package.nix`](https://github.com/spectra-org/shell/blob/master/nix/package.nix), `nix/fonts.nix`.

@@ -22,6 +22,9 @@ import "../../modules/windows"
 // monitor (WindowMemory): floating at its size and position (the fixed-size
 // map at that size, then moved there), or tiled (no fixed size; tiled again
 // if Hyprland floated it); never left anywhere: `mode`. Not with "rules".
+// Without Hyprland (KDE, GNOME) the desktop places it; with `memory` it
+// opens at the size it was left at, maximized if it was (WindowMemory's
+// "desktop"), also with "rules"; raise() maps it again (AppToplevel).
 //   title:      the window title (also how the shell finds its toplevel)
 //   open:       shown
 //   mode:       float | tile | rules (the first open ever, with memory)
@@ -51,7 +54,7 @@ FloatingWindow {
     property string placement: mode
     property size openSize: preferred
     // Fixed-size until Hyprland has placed it (float only).
-    readonly property bool fixed: placement === "float" && !top.donePlacing
+    readonly property bool fixed: top.hyprland && placement === "float" && !top.donePlacing
 
     color: Look.surfaceColor("normal")
     visible: false
@@ -62,6 +65,10 @@ FloatingWindow {
     maximumSize: fixed ? openSize : Qt.size(16777215, 16777215)
 
     function prepare(): void {
+        if (!top.hyprland) {
+            prepareDesktop();
+            return;
+        }
         const r = mode === "rules" || memory === "" ? null : mem.recall(Hyprland.focusedMonitor?.name ?? "");
         top.moveTo = null;
         top.forceTiled = false;
@@ -92,6 +99,39 @@ FloatingWindow {
             implicitHeight = h;
         }
     }
+    function prepareDesktop(): void {
+        const d = memory === "" ? null : mem.recallDesktop();
+        placement = "rules";
+        openSize = d?.w > 0 ? Qt.size(Math.max(d.w, minimum.width), Math.max(d.h, minimum.height)) : preferred;
+        implicitWidth = Math.round(openSize.width);
+        implicitHeight = Math.round(openSize.height);
+        maximized = d?.maximized === true;
+    }
+    function rememberDesktop(): void {
+        // A size under the minimum is a passing state (an unmaximize
+        // before the desktop sent the size back): not kept.
+        const sized = width >= minimum.width && height >= minimum.height;
+        if (visible && !top.hyprland && !fullscreen)
+            mem.rememberDesktop({
+                maximized: maximized,
+                w: sized ? Math.round(width) : 0,
+                h: sized ? Math.round(height) : 0
+            });
+    }
+    // Hides and shows again (raise without Hyprland), not a close.
+    property bool remapping: false
+    function remap(): void {
+        if (!visible)
+            return;
+        rememberDesktop();
+        remapping = true;
+        visible = false;
+        Qt.callLater(() => {
+            win.remapping = false;
+            if (win.open)
+                win.show();
+        });
+    }
     function show(): void {
         if (visible)
             return;
@@ -105,6 +145,7 @@ FloatingWindow {
                     win.show();
             });
         else {
+            rememberDesktop();
             mem.remember(top.geometry);
             mem.flush();
             visible = false;
@@ -116,13 +157,13 @@ FloatingWindow {
     }
 
     onVisibleChanged: {
-        if (!visible && open)
+        if (!visible && open && !remapping)
             closeRequested();
     }
 
     WindowMemory {
         id: mem
-        path: win.mode === "rules" ? "" : win.memory
+        path: win.mode === "rules" && top.hyprland ? "" : win.memory
     }
 
     AppToplevel {
@@ -133,6 +174,18 @@ FloatingWindow {
         floatSize: win.openSize
         track: win.memory !== "" && win.mode !== "rules"
         onGeometryChanged: mem.remember(geometry)
+        windowActive: body.Window.active
+        onRemap: win.remap()
+    }
+
+    // A maximize arrives with its resize in either order: read once settled.
+    onMaximizedChanged: desktopTrack.restart()
+    onWidthChanged: desktopTrack.restart()
+    onHeightChanged: desktopTrack.restart()
+    Timer {
+        id: desktopTrack
+        interval: 250
+        onTriggered: win.rememberDesktop()
     }
 
     FocusScope {
