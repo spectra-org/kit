@@ -4,6 +4,7 @@ Secrets for whatever logs in somewhere: a `password_file`, else a `password_comm
 
 ## How it works now
 
+- One bus connection and one Secret Service session per `Keyring`, opened on first use and kept (`keyring/open.rs`): a client per call raced gnome-keyring's client table and aborted it. A failure other than `Locked` drops both and tries once more on new ones (a restarted daemon).
 - `SecretStore` (port): `get`, `set`, `delete`, `wait_unlocked`; adapter `Keyring`; `store_new` for a new sign-in
 - `resolve`, `from_file`, `from_command`: the config's file and command
 - `SecretError::Locked`: a locked keyring. **A read never prompts (111):** services show "Waiting for the keyring to unlock" and go on after `wait_unlocked`; only a new sign-in (`store_new`) may prompt
@@ -17,5 +18,5 @@ A kit crate (117): no Spectra feature or app name in it; depends on `spectra-rt`
 ## Files
 
 - `src/lib.rs`: the port, `resolve`, errors; `src/password.rs` (file and command); `src/fake.rs` (`FakeStore`).
-- `src/keyring.rs` and `src/keyring/`: the oo7 adapter, `wake.rs` (wakes the Secret Service before PAM), `fake_service.rs`, `tests.rs`, `bus_tests.rs`.
+- `src/keyring.rs` and `src/keyring/`: the oo7 adapter, `open.rs` (the kept connection and session), `wake.rs` (wakes the Secret Service before PAM), `fake_service.rs`, `tests.rs`, `bus_tests.rs`.
 - `tools/keyring-test/run.sh`: the live check against a throwaway gnome-keyring on a private bus.

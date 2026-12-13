@@ -1,8 +1,11 @@
 //! The desktop keyring over D-Bus (oo7's Secret Service client): the
 //! default collection (the `default` alias, the login keyring). Never
 //! calls `Unlock` or `CreateCollection` except in `unlock`: both
-//! show a prompt.
+//! show a prompt. One connection and one session for its lifetime
+//! (`open.rs`).
 
+use std::future::Future;
+use std::sync::Arc;
 use std::time::Duration;
 
 use oo7::dbus::{Collection, Service};
@@ -10,6 +13,7 @@ use spectra_rt::BoxFuture;
 use spectra_rt::stream::StreamExt;
 use zbus::{MatchRule, MessageStream};
 
+use self::open::{Bus, Opened};
 use crate::{SecretError, SecretStore, attributes};
 
 const DEST: &str = "org.freedesktop.secrets";
@@ -18,82 +22,94 @@ const RECHECK: Duration = Duration::from_secs(30);
 /// No Secret Service yet (not started at login): try again after this.
 const RETRY: Duration = Duration::from_secs(5);
 
-/// `connection`: a private bus in tests; `None` is the session bus.
 /// `label`: what the keyring app shows before the key, e.g. "Spectra
 /// calendar".
 pub struct Keyring {
-    connection: Option<zbus::Connection>,
+    opened: Opened,
     label: &'static str,
 }
 
 impl Keyring {
     pub fn session(label: &'static str) -> Self {
         Self {
-            connection: None,
+            opened: Opened::new(Bus::Session),
             label,
         }
     }
 
+    /// `c`: a private bus or peer-to-peer connection (tests).
     pub fn with_connection(c: zbus::Connection, label: &'static str) -> Self {
         Self {
-            connection: Some(c),
+            opened: Opened::new(Bus::Given(c)),
+            label,
+        }
+    }
+
+    #[cfg(test)]
+    fn at_address(address: String, label: &'static str) -> Self {
+        Self {
+            opened: Opened::new(Bus::Address(address)),
             label,
         }
     }
 
     async fn connect(&self) -> Result<zbus::Connection, SecretError> {
-        match &self.connection {
-            Some(c) => Ok(c.clone()),
-            None => zbus::Connection::session()
-                .await
-                .map_err(|_| SecretError::Unavailable),
+        self.opened.connection().await
+    }
+
+    /// `f` on the kept session; a failure other than `Locked` (a stale
+    /// session: the daemon restarted) is tried once more on a new one.
+    async fn retried<T, F, Fut>(&self, f: F) -> Result<T, SecretError>
+    where
+        F: Fn(Arc<Service>) -> Fut,
+        Fut: Future<Output = Result<T, SecretError>>,
+    {
+        match f(self.opened.service().await?).await {
+            Err(e) if e != SecretError::Locked => {
+                self.opened.reset();
+                f(self.opened.service().await?).await
+            }
+            r => r,
         }
     }
+}
 
-    async fn service(&self, c: &zbus::Connection) -> Result<Service, SecretError> {
-        Service::new_with_connection(c)
-            .await
-            .map_err(|_| SecretError::Unavailable)
+/// The default collection, never created here (that prompts).
+async fn collection(s: &Service) -> Result<Option<Collection>, SecretError> {
+    s.with_alias("default")
+        .await
+        .map_err(|_| SecretError::Failed)
+}
+
+/// The default collection when it is there and unlocked; `Locked`
+/// otherwise, never a prompt.
+async fn open(s: &Service) -> Result<Option<Collection>, SecretError> {
+    let Some(col) = collection(s).await? else {
+        return Ok(None);
+    };
+    if col.is_locked().await.map_err(|_| SecretError::Failed)? {
+        return Err(SecretError::Locked);
     }
+    Ok(Some(col))
+}
 
-    /// The default collection, never created here (that prompts).
-    async fn collection(&self, c: &zbus::Connection) -> Result<Option<Collection>, SecretError> {
-        self.service(c)
-            .await?
-            .with_alias("default")
-            .await
-            .map_err(|_| SecretError::Failed)
-    }
-
-    /// The default collection when it is there and unlocked; `Locked`
-    /// otherwise, never a prompt.
-    async fn open(&self) -> Result<Option<Collection>, SecretError> {
-        let c = self.connect().await?;
-        let Some(col) = self.collection(&c).await? else {
-            return Ok(None);
-        };
-        if col.is_locked().await.map_err(|_| SecretError::Failed)? {
+async fn find(s: &Service, key: &str) -> Result<Vec<oo7::dbus::Item>, SecretError> {
+    let Some(col) = open(s).await? else {
+        return Ok(Vec::new());
+    };
+    let items = col
+        .search_items(&attributes(key))
+        .await
+        .map_err(|_| SecretError::Failed)?;
+    for i in &items {
+        if i.is_locked().await.map_err(|_| SecretError::Failed)? {
             return Err(SecretError::Locked);
         }
-        Ok(Some(col))
     }
+    Ok(items)
+}
 
-    async fn find(&self, key: &str) -> Result<Vec<oo7::dbus::Item>, SecretError> {
-        let Some(col) = self.open().await? else {
-            return Ok(Vec::new());
-        };
-        let items = col
-            .search_items(&attributes(key))
-            .await
-            .map_err(|_| SecretError::Failed)?;
-        for i in &items {
-            if i.is_locked().await.map_err(|_| SecretError::Failed)? {
-                return Err(SecretError::Locked);
-            }
-        }
-        Ok(items)
-    }
-
+impl Keyring {
     /// Once the collection says `Locked` is false. Signals: its
     /// PropertiesChanged and the service's CollectionChanged; a recheck
     /// every 30 s for keyrings that send neither. A Secret Service that is
@@ -103,8 +119,11 @@ impl Keyring {
         loop {
             match self.watch_once().await {
                 Ok(true) => return,
-                Ok(false) => {}
-                Err(_) => self.until_owner_changes().await,
+                Ok(false) => self.opened.reset(),
+                Err(_) => {
+                    self.opened.reset();
+                    self.until_owner_changes().await
+                }
             }
         }
     }
@@ -138,7 +157,8 @@ impl Keyring {
         let c = self.connect().await?;
         // Before the first call: a restart from here on is seen.
         let owners = owner_changes(&c).await?;
-        let Some(col) = self.collection(&c).await? else {
+        let s = self.opened.service().await?;
+        let Some(col) = collection(&s).await? else {
             return Ok(true);
         };
         let path = col.path().to_owned();
@@ -198,44 +218,41 @@ async fn owner_changes(c: &zbus::Connection) -> Result<MessageStream, SecretErro
 
 impl SecretStore for Keyring {
     fn get<'a>(&'a self, key: &'a str) -> BoxFuture<'a, Result<Option<String>, SecretError>> {
-        Box::pin(async move {
-            let items = self.find(key).await?;
+        Box::pin(self.retried(move |s| async move {
+            let items = find(&s, key).await?;
             let Some(item) = items.first() else {
                 return Ok(None);
             };
             let s = item.secret().await.map_err(|_| SecretError::Failed)?;
             Ok(Some(String::from_utf8_lossy(s.as_bytes()).to_string()))
-        })
+        }))
     }
 
     fn set<'a>(&'a self, key: &'a str, secret: &'a str) -> BoxFuture<'a, Result<(), SecretError>> {
-        Box::pin(async move {
+        Box::pin(self.retried(move |s| async move {
             // No default collection yet: making one prompts (`unlock`).
-            let col = self.open().await?.ok_or(SecretError::Locked)?;
+            let col = open(&s).await?.ok_or(SecretError::Locked)?;
             let label = format!("{}: {key}", self.label);
             col.create_item(&label, &attributes(key), secret, true, None)
                 .await
                 .map(|_| ())
                 .map_err(|_| SecretError::Failed)
-        })
+        }))
     }
 
     fn delete<'a>(&'a self, key: &'a str) -> BoxFuture<'a, Result<bool, SecretError>> {
-        Box::pin(async move {
-            let items = self.find(key).await?;
+        Box::pin(self.retried(move |s| async move {
+            let items = find(&s, key).await?;
             for item in &items {
                 item.delete(None).await.map_err(|_| SecretError::Failed)?;
             }
             Ok(!items.is_empty())
-        })
+        }))
     }
 
     fn unlock(&self) -> BoxFuture<'_, Result<(), SecretError>> {
-        Box::pin(async move {
-            let c = self.connect().await?;
-            let col = self
-                .service(&c)
-                .await?
+        Box::pin(self.retried(|s| async move {
+            let col = s
                 .default_collection()
                 .await
                 .map_err(|_| SecretError::Locked)?;
@@ -243,7 +260,7 @@ impl SecretStore for Keyring {
                 col.unlock(None).await.map_err(|_| SecretError::Locked)?;
             }
             Ok(())
-        })
+        }))
     }
 
     fn wait_unlocked(&self) -> BoxFuture<'_, ()> {
@@ -251,6 +268,7 @@ impl SecretStore for Keyring {
     }
 }
 
+mod open;
 pub mod wake;
 
 #[cfg(test)]

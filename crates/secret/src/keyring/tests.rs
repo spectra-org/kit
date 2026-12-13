@@ -45,6 +45,20 @@ async fn reads_an_unlocked_keyring() {
     assert_eq!(state.lock().unwrap().prompts, 0);
 }
 
+/// Every call opening its own session raced gnome-keyring's client table
+/// (it aborted in OpenSession): one session for the keyring's lifetime.
+#[spectra_rt::test]
+async fn every_call_shares_one_session() {
+    let (_server, k, state) = seeded(false).await;
+    for _ in 0..3 {
+        k.get(KEY).await.unwrap();
+        k.set("calendar/x", "s").await.unwrap();
+        k.delete("calendar/x").await.unwrap();
+    }
+    k.wait_unlocked().await;
+    assert_eq!(state.lock().unwrap().sessions, 1);
+}
+
 #[spectra_rt::test]
 async fn a_locked_keyring_is_never_prompted_for() {
     let (_server, k, state) = seeded(true).await;

@@ -115,6 +115,37 @@ async fn a_restarted_secret_service_is_followed() {
         .unwrap();
 }
 
+/// The session-bus keyring connects once: one client, one session (a new
+/// client per call raced gnome-keyring's client table and aborted it).
+#[spectra_rt::test]
+async fn a_keyring_is_one_client_of_the_secret_service() {
+    let bus = bus_or_skip!();
+    let (_server, state) = start_on_bus(&bus.address, false).await;
+    let k = Keyring::at_address(bus.address.clone(), "test");
+    for _ in 0..3 {
+        k.set("music/x", "s").await.unwrap();
+        assert_eq!(k.get("music/x").await.unwrap().as_deref(), Some("s"));
+    }
+    let s = state.lock().unwrap();
+    assert_eq!((s.sessions, s.callers.len()), (1, 1));
+}
+
+/// A restarted daemon does not know the old session: the next call opens
+/// a new one instead of failing.
+#[spectra_rt::test]
+async fn a_restarted_secret_service_gets_a_new_session() {
+    let bus = bus_or_skip!();
+    let (first, _) = start_on_bus(&bus.address, false).await;
+    let k = Keyring::at_address(bus.address.clone(), "test");
+    k.set("music/x", "old").await.unwrap();
+    drop(first);
+    spectra_rt::time::sleep(Duration::from_millis(200)).await;
+    let (_second, state) = start_on_bus(&bus.address, false).await;
+    k.set("music/x", "new").await.unwrap();
+    assert_eq!(k.get("music/x").await.unwrap().as_deref(), Some("new"));
+    assert_eq!(state.lock().unwrap().sessions, 1);
+}
+
 #[spectra_rt::test]
 async fn wake_answers_only_with_a_secret_service() {
     let bus = bus_or_skip!();

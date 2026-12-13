@@ -1,8 +1,9 @@
 //! A fake Secret Service on a peer-to-peer D-Bus connection (tests):
 //! one `login` collection behind the `default` alias, plain sessions only.
-//! It counts the prompts it makes, so a test can prove a read never asked.
+//! It counts the prompts it makes, so a test can prove a read never asked,
+//! and the sessions it opens and for whom (a service is one client).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use zbus::object_server::SignalEmitter;
@@ -10,7 +11,6 @@ use zbus::{Connection, ObjectServer, fdo, interface};
 use zbus::{OwnedObjectPath, OwnedVariant as OwnedValue, Variant as Value};
 
 pub const COLLECTION: &str = "/org/freedesktop/secrets/collection/login";
-const SESSION: &str = "/org/freedesktop/secrets/session/s1";
 
 type Secret = (OwnedObjectPath, Vec<u8>, Vec<u8>, String);
 
@@ -19,6 +19,10 @@ pub struct State {
     pub locked: bool,
     /// Unlock prompts made (and answered: the fake user types the password).
     pub prompts: usize,
+    /// Sessions opened, and the bus names that opened them (none on p2p).
+    pub sessions: usize,
+    pub callers: HashSet<String>,
+    open: HashSet<OwnedObjectPath>,
     items: Vec<(u32, HashMap<String, String>, Vec<u8>)>,
     next: u32,
 }
@@ -44,8 +48,7 @@ pub async fn start(locked: bool) -> (Connection, Connection, Shared) {
         .server(zbus::Guid::generate())
         .p2p()
         .serve_at("/org/freedesktop/secrets", FakeService(state.clone()))
-        .serve_at(COLLECTION, FakeCollection(state.clone()))
-        .serve_at(SESSION, FakeSession);
+        .serve_at(COLLECTION, FakeCollection(state.clone()));
     let client = zbus::connection::Builder::unix_stream(b).p2p();
     let (server, client) = spectra_rt::future::try_zip(server.build(), client.build())
         .await
@@ -64,7 +67,6 @@ pub async fn start_on_bus(address: &str, locked: bool) -> (Connection, Shared) {
         .name("org.freedesktop.secrets")
         .serve_at("/org/freedesktop/secrets", FakeService(state.clone()))
         .serve_at(COLLECTION, FakeCollection(state.clone()))
-        .serve_at(SESSION, FakeSession)
         .build()
         .await
         .unwrap();
@@ -99,15 +101,31 @@ pub struct FakeService(Shared);
 
 #[interface(name = "org.freedesktop.Secret.Service")]
 impl FakeService {
-    fn open_session(
+    /// Session paths are unique across fakes: a restarted daemon does not
+    /// know the old one's.
+    async fn open_session(
         &self,
         algorithm: &str,
         _input: OwnedValue,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        #[zbus(object_server)] server: &ObjectServer,
     ) -> fdo::Result<(OwnedValue, OwnedObjectPath)> {
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
         if algorithm != "plain" {
             return Err(fdo::Error::NotSupported("plain only".into()));
         }
-        Ok((OwnedValue::from(0u32), path(SESSION.into())))
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let p = path(format!("/org/freedesktop/secrets/session/s{n}"));
+        {
+            let mut s = self.0.lock().unwrap();
+            s.sessions += 1;
+            s.open.insert(p.clone());
+            if let Some(sender) = header.sender() {
+                s.callers.insert(sender.to_string());
+            }
+        }
+        server.at(p.clone(), FakeSession).await?;
+        Ok((OwnedValue::from(0u32), p))
     }
 
     fn read_alias(&self, name: &str) -> OwnedObjectPath {
@@ -266,6 +284,9 @@ impl FakeItem {
         let s = self.state.lock().unwrap();
         if s.locked {
             return Err(fdo::Error::AccessDenied("locked".into()));
+        }
+        if !s.open.contains(&session) {
+            return Err(fdo::Error::Failed("no such session".into()));
         }
         let (_, _, v) = s.items.iter().find(|(id, _, _)| *id == self.id).unwrap();
         Ok(((session, Vec::new(), v.clone(), "text/plain".into()),))
