@@ -16,7 +16,8 @@ import QtQuick
 //   shortcut:   the shell's global and IPC target; enabled: it acts
 //   openOn:     the screen the window is open on ("" = closed; app only)
 //   conf:       the window config: windowMode float | tile | rules,
-//               closeMode hide | quit
+//               closeMode hide | quit, decorations auto | app | system | none
+//               (AppWindow's)
 Singleton {
     id: root
 
@@ -31,6 +32,7 @@ Singleton {
     property var conf: ({})
     readonly property string windowMode: ["float", "tile", "rules"].includes(conf.window) ? conf.window : "float"
     readonly property string closeMode: conf.close === "quit" ? "quit" : "hide"
+    readonly property string decorations: ["app", "system", "none"].includes(conf.decorations) ? conf.decorations : "auto"
 
     signal windowRaise
     signal windowToggle

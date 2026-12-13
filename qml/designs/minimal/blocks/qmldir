@@ -20,3 +20,6 @@ WheelScroll WheelScroll.qml
 StyledFlickable StyledFlickable.qml
 StyledListView StyledListView.qml
 KeysOverlay KeysOverlay.qml
+WindowControls WindowControls.qml
+WindowDragArea WindowDragArea.qml
+WindowEdges WindowEdges.qml

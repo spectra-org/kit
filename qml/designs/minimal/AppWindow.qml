@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 import "../../modules/windows"
+import "blocks"
 
 // A panel as a real app window: a Quickshell FloatingWindow, an ordinary xdg
 // toplevel that Hyprland manages like any app (no focus grab needed). After
@@ -32,6 +33,14 @@ import "../../modules/windows"
 //   preferred:  the size it opens at (float)
 //   minimum:    the smallest size
 //   escCloses:  Esc that nothing inside took closes it
+//   decorations: auto | app | system | none (179 WC1). auto: app on a
+//               floating desktop (KDE, GNOME), system on a tiling one
+//               (Hyprland, sway, niri, river draw no title bar anyway).
+//               app: no desktop title bar; the header's WindowControls,
+//               its WindowDragArea moves the window, the edges resize.
+//               system: the desktop's title bar. none: no title bar, no
+//               buttons (the drag area and edges still work).
+//   ownControls, frameless: (read) what `decorations` came to
 //   hypr:       its AppToplevel (found, focused, raise())
 //   closeRequested(): Esc, or closed by the compositor while open (the
 //               toplevel is gone; set `open` false to keep it hidden)
@@ -44,6 +53,11 @@ FloatingWindow {
     property size preferred: Qt.size(1280, 800)
     property size minimum: Qt.size(400, 400)
     property bool escCloses: true
+    property string decorations: "auto"
+    readonly property bool tiling: top.hyprland || /(^|:)(hyprland|sway|niri|river)(:|$)/i.test(Quickshell.env("XDG_CURRENT_DESKTOP") ?? "")
+    readonly property string chrome: ["app", "system", "none"].includes(decorations) ? decorations : tiling ? "system" : "app"
+    readonly property bool ownControls: chrome === "app"
+    readonly property bool frameless: chrome !== "system"
     readonly property alias hypr: top
     default property alias content: body.data
 
@@ -63,6 +77,21 @@ FloatingWindow {
     minimumSize: fixed ? openSize : minimum
     // Qt's "no maximum" (QWINDOWSIZE_MAX); sent to Wayland as unbounded.
     maximumSize: fixed ? openSize : Qt.size(16777215, 16777215)
+
+    // No desktop title bar: Qt's FramelessWindowHint on the backing window
+    // before it first maps (QtWayland then asks for no xdg-decoration and
+    // draws no frame of its own); a later change applies live. Never
+    // touched while "system" (Hyprland: nothing changes).
+    function applyFrame(): void {
+        const w = body.Window.window;
+        if (!w)
+            return;
+        const f = frameless ? (w.flags | Qt.FramelessWindowHint) : (w.flags & ~Qt.FramelessWindowHint);
+        if (f !== w.flags)
+            w.flags = f;
+    }
+    onWindowConnected: applyFrame()
+    onFramelessChanged: applyFrame()
 
     function prepare(): void {
         if (!top.hyprland) {
@@ -198,5 +227,11 @@ FloatingWindow {
             else
                 e.accepted = false;
         }
+    }
+
+    WindowEdges {
+        anchors.fill: parent
+        window: win
+        visible: win.frameless && !win.maximized && !win.fullscreen
     }
 }
