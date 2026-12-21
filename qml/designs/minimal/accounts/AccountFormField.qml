@@ -5,11 +5,11 @@ import ".."
 
 // A labelled form field: the label over the field (the child), an
 // optional quiet hint under it, or what is wrong with it. Set the width;
-// the field fills it. A problem shows once the field was left or the form
+// the field fills it. A problem shows once it was typed in and left, or the form
 // asked for all of them (Next), in the error colour in place of the hint,
 // and rings the field red.
 //   label, hint; the field as the child
-//   field:    the Field to ring (its `error`); its leaving marks it touched
+//   field:    the Field to ring (its `error`); typed in and left marks it touched
 //   problem:  what is wrong ("" : nothing), in plain words
 //   showAll:  show the problem even untouched (the form's Next)
 //   (read) problemShown
@@ -33,10 +33,16 @@ Column {
         property: "error"
         value: root.problemShown
     }
+    // Typed in, then left (a field only passed through stays quiet).
+    property bool edited: false
     Connections {
         target: root.field
+        function onTextChanged(): void {
+            if (root.field.focused)
+                root.edited = true;
+        }
         function onFocusedChanged(): void {
-            if (!root.field.focused)
+            if (!root.field.focused && root.edited)
                 root.touched = true;
         }
     }

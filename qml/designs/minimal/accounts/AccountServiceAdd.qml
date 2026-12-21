@@ -70,7 +70,10 @@ AccountAddFrame {
     errorField: Accounts.errorField(errorKind)
 
     onNextPressed: next()
-    onStepChanged: showProblems = false
+    property bool _built: false
+    Component.onCompleted: _built = true
+    onStepChanged: if (_built)
+        showProblems = false
     // An edit answers a field's error from the service.
     onFormKeyChanged: if (errorField !== "") {
         error = "";
