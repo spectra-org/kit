@@ -1,6 +1,7 @@
 import QtQuick
 import "../../../core"
 import "../../../modules/accounts"
+import "../../../modules/accounts/accounts.js" as Accounts
 
 // An add or sign-in-again form run by an app's accounts service
 // (`service`: signin, check, test, add, login, cancel, errorText): the
@@ -20,6 +21,11 @@ import "../../../modules/accounts"
 //   fillPage:  the server this form signs in to, told to the vault so its
 //              autofill offers that server's logins at the fields (default
 //              formValues.url, else the account's)
+//   fieldProblems: {field: words} of this step's fields ("" : fine;
+//              accounts.js nameProblem, urlProblem); Next with one stays and
+//              shows them all (showProblems), each under its field
+//   problemOf(field): the field's problem, or the service's error when it
+//              belongs to that field (bad_name, taken: "name"; bad_url: "url")
 //   finished(name)
 AccountAddFrame {
     id: add
@@ -39,6 +45,11 @@ AccountAddFrame {
     property bool testThenNext: false
     property bool opensBrowser: false
     property string openedUrl: ""
+    property var fieldProblems: ({})
+    property bool showProblems: false
+    // The service's last error kind (its field: errorField).
+    property string errorKind: ""
+    readonly property bool stepValid: Object.values(fieldProblems).every(p => !p)
     property string fillPage: (formValues?.url ?? "") || (again?.url ?? "")
     readonly property VaultFill vaultPage: VaultFill {
         page: add.fillPage
@@ -56,7 +67,15 @@ AccountAddFrame {
     busyShown: busy && signin?.step !== "browser"
     browserUrl: signin?.url ?? ""
 
+    errorField: Accounts.errorField(errorKind)
+
     onNextPressed: next()
+    onStepChanged: showProblems = false
+    // An edit answers a field's error from the service.
+    onFormKeyChanged: if (errorField !== "") {
+        error = "";
+        errorKind = "";
+    }
     onBackPressed: back()
     onPassedChanged: if (passed && testThenNext) {
         testThenNext = false;
@@ -74,12 +93,21 @@ AccountAddFrame {
             add.finished(name);
         } else if (signin.step === "error") {
             busy = false;
-            error = errorOf(signin.error ?? "");
+            fail(signin.error ?? "");
         }
     }
 
     function errorOf(kind: string): string {
         return errorExtra === undefined ? service.errorText(kind) : service.errorText(kind, errorExtra);
+    }
+    function problemOf(field: string): string {
+        return fieldProblems[field] || (errorField === field ? error : "");
+    }
+    function fail(kind: string): void {
+        errorKind = kind;
+        error = errorOf(kind);
+        if (errorField !== "")
+            showProblems = true;
     }
     function runTest(goOn: bool): void {
         testThenNext = goOn;
@@ -87,10 +115,13 @@ AccountAddFrame {
         service.test(formValues);
     }
     function next(): void {
-        if (untested) {
+        if (!stepValid) {
+            showProblems = true;
+        } else if (untested) {
             runTest(true);
         } else if (step < lastStep) {
             error = "";
+            errorKind = "";
             step++;
         } else {
             submit();
@@ -104,12 +135,13 @@ AccountAddFrame {
     }
     function submit(): void {
         error = "";
+        errorKind = "";
         openedUrl = "";
         busy = true;
         const cb = r => {
             if (!r.ok) {
                 add.busy = false;
-                add.error = add.errorOf(r.error ?? "");
+                add.fail(r.error ?? "");
             }
         };
         if (again)

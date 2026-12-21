@@ -10,6 +10,7 @@ Read the root AGENTS.md first; this file adds the rules for crates/accounts. Tie
 - Never contact a real server or the user's keyring in tests: fakes, `FakeStore`, local servers.
 - **The shared file** (`<state>/spectra/accounts.json`, 174): every app may read it; only the app that owns the kind and a sign-in the user shared (`flow::share`) write it. Never a secret in it; a change that breaks a reader bumps `shared::VERSION` (readers refuse a newer one). Apps must work fully without a shared account (you: "dont have it only possible that way"): "Sign in separately" stays a whole path.
 - **No browser by itself (174, you):** a flow only returns the login page (`Step::Browser`); the UI opens it on Continue or "Open the page again" (`AccountServiceAdd.opensBrowser`), a CLI only when the user ran it. Never from a service, a timer or a state change the user didn't cause.
+- **Form checks per field:** an add form's problems sit under the field that caused them, in plain words ("Give the account a name"), shown once the field was left or on Next (`AccountServiceAdd.fieldProblems`, `AccountFormField.problem`); only errors that belong to no field go below the form.
 - **Fill from vault (173 VS1, VA1):** a form sends the vault only `fill_request {class, url, app?}` (`accounts.js` `fillRequest`, one place), from the window's own qs process (`VaultFill`; the vault checks the sender against the focused window, so never relay it through a service), after focusing the user field (the vault types user, Tab, password there, no Enter). Only `done`/`failed` (`op` `fill_request`) come back, after the whole fill; `cancelled` shows nothing, an older vault answers nothing (a 3 min quiet timeout). No secret ever comes back over a socket. The button shows only while the vault answers and never starts it.
 
 ## Gotchas
@@ -23,7 +24,7 @@ Read the root AGENTS.md first; this file adds the rules for crates/accounts. Tie
 
 ## Live test
 1. `cargo test -p spectra-accounts`.
-   Shared pieces: `nix develop -c tools/accounts-probe/run.sh [<outdir>]` (PROBE lines; look at `probe.png`).
+   Shared pieces: `nix develop -c tools/accounts-probe/run.sh [<outdir>]` (PROBE lines; look at `probe.png`). The add form's checks per field: `nix develop -c tools/accounts-form-probe/run.sh [<outdir>]` (`form.png`).
 2. `nix develop -c spectra-org/shell/tools/accounts-keys-test/run.sh`; gallery `nix develop -c spectra-org/shell/tools/gallery/render.sh <out> all MusicAccounts,CalendarAccounts,HomeAccounts,VaultAccounts`.
 3. `nix develop -c spectra-org/shell/tools/music-accounts-test/onboard.sh` (empty config and state → Add account → library; local navidrome, throwaway gnome-keyring on a private bus).
 Details: [shell: docs/running.md](https://github.com/spectra-org/shell/blob/master/docs/running.md) (accounts).

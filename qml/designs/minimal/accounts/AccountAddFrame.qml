@@ -11,7 +11,8 @@ import ".."
 // Keys and focus come from AccountFlow; the app's form handles
 // nextPressed() and backPressed().
 //   again:        an account to sign in again (null: a new one)
-//   step, busy, error
+//   step, busy, error; errorField: the field the error belongs to (it shows
+//   under that field, not here; "" : here)
 //   labels, shownStep, stepsAgain: the AccountSteps row
 //   title; busyText, busyShown: the busy line
 //   stage, ready: AccountFlow's (Enter runs next only when ready)
@@ -27,6 +28,7 @@ Item {
     property int step: 1
     property bool busy: false
     property string error: ""
+    property string errorField: ""
     property var labels: []
     property int shownStep: step
     property bool stepsAgain: again !== null
@@ -100,7 +102,7 @@ Item {
                 text: frame.busyText
             }
             Label {
-                visible: frame.error !== ""
+                visible: frame.error !== "" && frame.errorField === ""
                 width: parent.width
                 role: "body"
                 wrapMode: Text.Wrap

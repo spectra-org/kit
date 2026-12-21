@@ -98,8 +98,8 @@ const errors = {
     tls: "The certificate was not accepted",
     store: "The accounts file could not be written",
     bad_url: "The address must start with https:// (http only to localhost)",
-    bad_name: "1-64 letters, digits, '.', '_' or '-'",
-    taken: "That name is taken",
+    bad_name: "Use only letters, digits, '.', '_' or '-' in the name (1-64)",
+    taken: "That name is taken: pick another",
     in_config: "Managed by the config: remove it there",
     empty: "Something is missing",
     denied: "The sign-in was refused",
@@ -112,6 +112,46 @@ const errors = {
 
 function errorText(kind, own) {
     return Object.assign({}, errors, own ?? {})[kind] ?? (kind !== "" ? kind : "Error");
+}
+
+// --- Checks per field (the add forms) ---------------------------------------
+
+// What is wrong with an account name, in words for under its field ("" :
+// fine). The Rust kit's rule: 1-64 letters, digits, '.', '_' or '-'.
+//   taken: the names the app has already
+function nameProblem(name, taken) {
+    const n = (name ?? "").trim();
+    if (n === "")
+        return "Give the account a name";
+    if (!/^[A-Za-z0-9._-]+$/.test(n))
+        return "Use only letters, digits, '.', '_' or '-' (no spaces)";
+    if (n.length > 64)
+        return "Keep the name to 64 characters";
+    if ((taken ?? []).includes(n))
+        return "That name is taken: pick another";
+    return "";
+}
+
+// What is wrong with a server address ("" : fine); the service checks the
+// rest (https, or http only to this machine).
+function urlProblem(url) {
+    const u = (url ?? "").trim();
+    if (u === "")
+        return "Give the server's address";
+    if (!/^https?:\/\/[^\s/]+/.test(u))
+        return "Start the address with https://";
+    return "";
+}
+
+// The field a service's error kind belongs to ("" : the whole form).
+const errorFields = {
+    bad_name: "name",
+    taken: "name",
+    bad_url: "url"
+};
+
+function errorField(kind) {
+    return errorFields[kind ?? ""] ?? "";
 }
 
 // Whether the account's fix is a sign-in: "Sign in needed" (a config
