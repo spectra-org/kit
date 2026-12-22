@@ -7,3 +7,5 @@
 # tools/workspace and the dry run: [patch] to checkouts side by side
 /.cargo/config.toml
 /qml/assets/fonts
+# the editor's qmlls: written by the dev shell
+/.qmlls.ini

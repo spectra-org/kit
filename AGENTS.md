@@ -20,6 +20,7 @@ nix fmt
 nix flake check
 nix build .#spectra-qml-kit
 ```
+The editor's qmlls runs outside the dev shell and takes its import paths (Qt, Quickshell) from `.qmlls.ini` (git-ignored), which the dev shell writes on entry: enter it (or `direnv reload`) after a `flake.lock` change, then restart qmlls.
 
 ## Project-wide rules
 How the project works (decisions, looks, tooling, releases): https://github.com/spectra-org/shell/blob/master/AGENTS.md. The safety rules apply in every Spectra repo and are repeated here:
