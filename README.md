@@ -9,6 +9,7 @@ What is in it:
 | `spectra-rt`, an async runtime facade over smol, and its test macro (`spectra-macros`) | `crates/rt`, `crates/macros` |
 | `spectra-secret` (keyring, password files and commands) and `spectra-accounts` (accounts kept in an app's state, the shared accounts file, Nextcloud Login Flow v2) | `crates/secret`, `crates/accounts` |
 | `spectra-servicekit` (a service's socket, paths and launch), `spectra-qsapp` (starting a Quickshell app window) | `crates/servicekit`, `crates/qsapp` |
+| `spectra-dav` (WebDAV for CalDAV and CardDAV apps: transport, discovery, writes with ETags, a fake server for tests) | `crates/dav` |
 | `spectra-theme-file` (`theme.json`), `spectra-build` (which build of a service runs), `spectra-lint` (the tree checks every repo runs) | `crates/theme-file`, `crates/build`, `crates/lint` |
 | The QML kit: colour roles, the size scale, building blocks, motion, the app window, the accounts pages, fonts | `qml/`, package `spectra-qml-kit` |
 | What every app's Home Manager module is built from | `nix/modules/` |

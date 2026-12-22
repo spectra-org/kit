@@ -1,0 +1,20 @@
+[package]
+name = "spectra-dav"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# WebDAV for CalDAV and CardDAV apps: transport, multistatus, discovery,
+# writes with ETags. A kit crate: no app or feature in it. `fake`: the fake
+# server for the apps' tests; `login-v2`: the transport as Login Flow v2's port.
+[features]
+fake = []
+login-v2 = ["dep:spectra-accounts"]
+
+[dependencies]
+base64 = "0.23.1"
+http = "1"
+quick-xml = "0.38"
+spectra-accounts = { path = "../accounts", optional = true }
+spectra-rt = { path = "../rt" }
+ureq = "3"

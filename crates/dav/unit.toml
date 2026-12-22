@@ -1,0 +1,12 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "kit"
+tier = "stable"
+what = "WebDAV for CalDAV and CardDAV apps: the transport, the multistatus reader, discovery, writes with ETags, a fake server for tests."
+decisions = [186]
+options = []
+config = ""
+live = [
+  "cargo test -p spectra-dav --all-features (the client against the fake server, the transport against a 127.0.0.1 listener)",
+  "cargo test -p spectra-calendar (the calendar's CalDAV over it)",
+  "the calendar's live test against a local radicale (calendar AGENTS.md)",
+]
