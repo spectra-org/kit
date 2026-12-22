@@ -6,6 +6,7 @@ members = [
   "crates/dav",
   "crates/lint",
   "crates/macros",
+  "crates/portal",
   "crates/qsapp",
   "crates/rt",
   "crates/secret",

@@ -1,0 +1,11 @@
+# The unit's facts (126): what it is, its tier, its decisions and its live test.
+kind = "kit"
+tier = "stable"
+what = "The XDG desktop portal's file chooser: open files, pick a folder, save under a suggested name, cancel and no-portal told apart, file:// URIs as paths; a fake portal on a private bus for tests."
+decisions = [188]
+options = []
+config = ""
+live = [
+  "cargo test -p spectra-portal --all-features (the client against the fake portal on a private dbus-daemon)",
+  "cargo test in each dependent (connect, mail) with this checkout patched in",
+]

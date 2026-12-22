@@ -1317,6 +1317,15 @@ name = "spectra-macros"
 version = "0.3.0"
 
 [[package]]
+name = "spectra-portal"
+version = "0.3.0"
+dependencies = [
+ "spectra-rt",
+ "tempfile",
+ "zbus",
+]
+
+[[package]]
 name = "spectra-qsapp"
 version = "0.3.0"
 dependencies = [

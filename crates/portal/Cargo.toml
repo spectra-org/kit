@@ -1,0 +1,25 @@
+[package]
+name = "spectra-portal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# The XDG desktop portal's file chooser for apps (shell decision 188). A kit
+# crate: no app or feature in it. `fake`: a fake portal and a private bus for
+# the apps' tests.
+[features]
+fake = ["dep:tempfile"]
+
+[dependencies]
+spectra-rt = { path = "../rt" }
+tempfile = { version = "3.27.0", optional = true }
+# The features the other kit and app zbus users ask for: one zbus build.
+zbus = { version = "6.1.0", default-features = false, features = [
+  "default-rt",
+  "service",
+  "p2p",
+  "proxy",
+] }
+
+[dev-dependencies]
+tempfile = "3.27.0"

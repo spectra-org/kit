@@ -3,7 +3,7 @@
 The kit Spectra's shell and apps build on (decisions 117, 144, 145): no Spectra feature and no app in it. Every unit has its own `README.md` ("How it works now") and `AGENTS.md` (rules, gotchas, live test): read the unit's before changing it.
 
 ## Layout
-- `crates/`: the Rust kits: `rt` (the async runtime facade), `macros`, `secret` (keyring and secret files), `accounts`, `dav` (WebDAV for CalDAV and CardDAV apps), `qsapp` (starting a Quickshell app), `build`, `servicekit` (a service's socket, hello, versions), `theme-file` (theme.json, the contract every reader shares).
+- `crates/`: the Rust kits: `rt` (the async runtime facade), `macros`, `secret` (keyring and secret files), `accounts`, `dav` (WebDAV for CalDAV and CardDAV apps), `portal` (the XDG portal's file chooser), `qsapp` (starting a Quickshell app), `build`, `servicekit` (a service's socket, hello, versions), `theme-file` (theme.json, the contract every reader shares).
 - `qml/`: the QML kit (Theme, ThemeFile, Look, blocks, motion, AppWindow, accounts pages; `qml/AGENTS.md`). Users link it in at the kit's own paths: their `links.txt` lists the links, `tools/kit-link` makes them, the packages copy the files from `.#spectra-qml-kit`.
 - `nix/modules/`: the module helpers the apps' and the shell's home-manager/NixOS modules import (`lib/app.nix`, `lib/settings.nix`, `home/common.nix`, …).
 
