@@ -229,6 +229,33 @@ fn end(
     }
 }
 
+/// The `sync-token` of a sync-collection reply: the one directly in
+/// `multistatus`, not a property of a response.
+pub fn sync_token(body: &str) -> Option<String> {
+    let mut r = NsReader::from_str(body);
+    let mut path: Vec<String> = Vec::new();
+    let mut text = String::new();
+    let (ms, tok) = (key(DAV, "multistatus"), key(DAV, "sync-token"));
+    loop {
+        let (ns, ev) = r.read_resolved_event().ok()?;
+        match ev {
+            Event::Start(ref e) => {
+                path.push(name_of(&ns, e));
+                text.clear();
+            }
+            Event::Text(t) => text.push_str(&t.decode().ok()?),
+            Event::End(_) => {
+                let name = path.pop()?;
+                if name == tok && path.last() == Some(&ms) {
+                    return Some(text.trim().to_string()).filter(|t| !t.is_empty());
+                }
+            }
+            Event::Eof => return None,
+            _ => {}
+        }
+    }
+}
+
 pub fn escape(s: &str) -> String {
     quick_xml::escape::escape(s).to_string()
 }

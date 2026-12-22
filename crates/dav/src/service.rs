@@ -63,3 +63,23 @@ impl Service {
         }
     }
 }
+
+impl Service {
+    /// The multiget REPORT body (RFC 4791 7.9, RFC 6352 8.7) for `paths`
+    /// (absolute paths on the server).
+    pub fn multiget(self, paths: &[String]) -> String {
+        let (root, data) = match self {
+            Self::CalDav => ("calendar-multiget", "calendar-data"),
+            Self::CardDav => ("addressbook-multiget", "address-data"),
+        };
+        let hrefs: String = paths
+            .iter()
+            .map(|p| format!("<d:href>{}</d:href>", crate::xml::escape(p)))
+            .collect();
+        format!(
+            r#"<?xml version="1.0" encoding="utf-8"?>
+<s:{root} xmlns:d="DAV:" xmlns:s="{}"><d:prop><d:getetag/><s:{data}/></d:prop>{hrefs}</s:{root}>"#,
+            self.ns()
+        )
+    }
+}

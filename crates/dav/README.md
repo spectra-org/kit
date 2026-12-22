@@ -12,11 +12,11 @@ WebDAV for the apps that sync over CalDAV (calendar) and CardDAV (contacts), dec
 - `url`: `origin`, `resolve` (refuses another origin), `last_segment`, `same_principal`, `principal_url`
 - Feature `fake`: `fake::Server`, canned replies by method and path plus objects that PUT, DELETE, GET and REPORT work on with ETags; `home_set`, `principal`, `report` replies; password `fake-pw` at `https://dav.example.invalid`
 - Feature `login-v2`: `login::post`, the transport as Nextcloud Login Flow v2's HTTP port (`spectra-accounts`)
-- Not yet: sync-collection (RFC 6578) and address-book listing; they come with the contacts app.
-- Used by the calendar app.
+- `client/sync.rs`: `sync_collection(url, token)` (RFC 6578; `Ok(None)` when the server forgot the token: sync again without one), `etags(url)` (members and ETags, for servers without sync tokens), `multiget(service, url, urls)` (`Object`: url, etag, data); the fake answers all three (its tokens are `fake-sync-<n>`, every write logged)
+- Used by the calendar and contacts apps.
 
 A kit crate (117): no Spectra feature or app name in it; depends on `spectra-rt` (and `spectra-accounts` with `login-v2`).
 
 ## Files
 
-- `src/http.rs` (+ `http/tests.rs`), `src/xml.rs` (+ `xml/tests.rs`), `src/client.rs` (+ `client/tests.rs`), `src/service.rs`, `src/error.rs`, `src/url.rs`, `src/fake.rs`, `src/login.rs`.
+- `src/http.rs` (+ `http/tests.rs`), `src/xml.rs` (+ `xml/tests.rs`), `src/client.rs` (+ `client/tests.rs`, `client/sync.rs`, `client/sync_tests.rs`), `src/service.rs`, `src/error.rs`, `src/url.rs`, `src/fake.rs` (+ `fake/sync.rs`), `src/login.rs`.

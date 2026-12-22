@@ -183,3 +183,8 @@ impl Dav {
 
 #[cfg(test)]
 mod tests;
+
+mod sync;
+#[cfg(test)]
+mod sync_tests;
+pub use sync::{Delta, Object};

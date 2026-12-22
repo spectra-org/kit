@@ -18,7 +18,7 @@ pub mod fake;
 #[cfg(feature = "login-v2")]
 pub mod login;
 
-pub use client::{Dav, Home, Put, writable};
+pub use client::{Dav, Delta, Home, Object, Put, writable};
 pub use error::DavError;
 pub use http::{Auth, NetError, Request, Response, Transport, system_transport};
 pub use service::Service;

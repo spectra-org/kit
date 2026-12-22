@@ -26,6 +26,8 @@ pub struct Server {
     /// Path prefixes where writes get 403.
     pub read_only: Mutex<Vec<String>>,
     pub etags: Mutex<u64>,
+    /// Every write in order (path, deleted): the sync-collection log.
+    pub changes: Mutex<Vec<(String, bool)>>,
 }
 
 impl Server {
@@ -34,6 +36,7 @@ impl Server {
             .lock()
             .unwrap()
             .insert(path.into(), (etag.into(), ics.into()));
+        self.logged(path, false);
     }
 
     pub fn object(&self, path: &str) -> Option<(String, String)> {
@@ -77,6 +80,7 @@ impl Server {
                     path.into(),
                     (etag.clone(), req.body.clone().unwrap_or_default()),
                 );
+                self.logged(path, false);
                 Some(Response {
                     status: if have.is_some() { 204 } else { 201 },
                     etag: Some(etag),
@@ -94,6 +98,7 @@ impl Server {
                     return status(412);
                 }
                 objects.remove(path);
+                self.logged(path, true);
                 status(204)
             }
             "GET" => have.map(|(e, ics)| Response {
@@ -102,6 +107,7 @@ impl Server {
                 body: ics,
                 ..Default::default()
             }),
+            "PROPFIND" => Self::etag_list(path, &objects),
             "REPORT" => {
                 // The data property the query asks for decides the service.
                 let carddav = req
@@ -113,6 +119,13 @@ impl Server {
                 } else {
                     Service::CalDav
                 };
+                let b = req.body.as_deref().unwrap_or("");
+                if b.contains("sync-collection") {
+                    return Some(self.sync_report(req, path, &objects));
+                }
+                if b.contains("multiget") {
+                    return Some(Self::multiget_report(service, b, path, &objects));
+                }
                 let items: Vec<(String, String, String)> = objects
                     .iter()
                     .filter(|(p, _)| p.starts_with(path))
@@ -236,3 +249,4 @@ pub fn report(service: Service, items: &[(&str, &str, &str)]) -> String {
     s.push_str("</d:multistatus>");
     s
 }
+mod sync;
