@@ -31,6 +31,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         runHook postInstall
     '';
 
+    passthru.installIcon = callPackage ./icon.nix {};
+
     # `linkIn <dir>`: every link under <dir> into qml (the dev tree's way to share the
     # kit) becomes a writable copy of the same path from this package. A user's tree keeps
     # the kit's layout (qml/<path> ↔ <tree>/<path>), so imports resolve unchanged.

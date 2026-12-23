@@ -13,6 +13,7 @@ Read the root AGENTS.md and [shell: shell/AGENTS.md](https://github.com/spectra-
 - The shell links `core/` file by file: a new core file (`DesktopColours.qml`, `desktop-colours.js`) needs a line in the shell's `links.txt` and its `core/qmldir` at the next kit bump; the apps link `core/` whole.
 - `assets/fonts` is an ignored link from the dev shell; never commit it.
 - The packages never copy `qml` from the source: they take `.#spectra-qml-kit` through `linkIn`.
+- **App icons:** an app ships ONE icon template (an SVG with slots `{{icon-tile}}`, `rim`, `muted`, `ink`, `accent`, `warm`) and installs it with `${spectra-qml-kit.installIcon} <template> <name> $out` (`nix/icon.nix`): the template for theming (`share/spectra/icon-templates`) and the packaged icon in the default colours, the only copy of that slot→colour table. theming finds the template on its own (shell decision 187); never copy an icon into theming.
 
 ## Live test
 1. `cargo test -p spectra --test all architecture qmldir scroll_views size_imports`.
