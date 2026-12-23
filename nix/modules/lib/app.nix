@@ -12,6 +12,10 @@
     quickshell ? false,
     # cfg -> appUnit's arguments (./unit.nix); null: no unit.
     unit ? null,
+    # cfg -> the command that checks the file (the path comes last), run by the app's own
+    # package: for apps the shell does not know (mail, contacts). null: the shell's
+    # `spectra config check` when the shell is installed.
+    check ? null,
 }: {
     config,
     lib,
@@ -23,7 +27,10 @@
     s = import ./settings.nix {inherit config lib pkgs;};
     u = import ./unit.nix {inherit config lib;};
     v = s.values cfg;
-    f = s.render name v;
+    f =
+        if check == null
+        then s.render name v
+        else s.renderWith (check cfg) name v;
 in {
     imports = [../home/common.nix];
 

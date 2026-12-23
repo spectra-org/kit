@@ -22,10 +22,11 @@ in {
             type = lib.types.bool;
             default = true;
             description = ''
-                Check every written file with `spectra config check` while building
+                Check every written file while building (`spectra config check` of the shell, or
+                the standalone app's own `config check`)
                 (ranges, URLs, names: what the types alone do not catch), so a bad
-                value fails `home-manager switch` instead of the session. Needs the
-                shell (`shell.enable`); app-only setups are not checked.
+                value fails `home-manager switch` instead of the session. The shell's apps
+                are checked when the shell is installed (`shell.enable`).
             '';
         };
 

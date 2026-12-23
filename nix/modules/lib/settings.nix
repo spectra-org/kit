@@ -11,19 +11,31 @@ in rec {
     # The file's TOML: typed settings, raw extraSettings on top.
     values = c: lib.recursiveUpdate (o.clean c.settings) c.extraSettings;
 
-    # null when empty; checked by `spectra config check` when the shell is installed.
-    render = name: v: let
+    # null when empty. checker: the command that validates the file (it gets the path
+    # last), or null for none; checkConfig = false turns it off.
+    renderWith = checker: name: v: let
         raw = toml.generate "spectra-${name}.toml" v;
     in
         if v == {}
         then null
-        else if top.advanced.checkConfig && (top.shell.enable or false)
+        else if top.advanced.checkConfig && checker != null
         then
             pkgs.runCommand "spectra-${name}.toml" {} ''
-                HOME=$TMPDIR ${top.shell.package}/bin/spectra config check --file ${name} ${raw} >/dev/null
+                HOME=$TMPDIR ${checker} ${raw} >/dev/null
                 cp ${raw} $out
             ''
         else raw;
+
+    # The shell's own files and its apps': `spectra config check` when the shell is
+    # installed. A standalone app (mail, contacts) gives renderWith its own checker.
+    render = name: v:
+        renderWith (
+            if top.shell.enable or false
+            then "${top.shell.package}/bin/spectra config check --file ${name}"
+            else null
+        )
+        name
+        v;
 
     # `*_file` settings that point into the world-readable store.
     storeSecrets = path: v:

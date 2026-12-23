@@ -23,6 +23,8 @@
                     ${lint}/bin/spectra-lint ${../..}
                     touch $out
                 '';
+                # lib/app.nix: an app's own checker (mail, contacts) vs the shell's.
+                app-settings = import ../tests/app-settings.nix {inherit pkgs;};
                 # installIcon: the template where theming looks (under
                 # share/icons, which every profile links), the packaged icon in
                 # the default colours, an unknown slot refused.
