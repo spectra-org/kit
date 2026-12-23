@@ -3,7 +3,8 @@
 //! - `size <file> <lines>`: may not grow past it;
 //! - `hyprland <design file>`: imports Quickshell.Hyprland;
 //! - `module-import <module file> <module>`: a module importing another;
-//! - `scroll <file> <why…>`: a scroll view that keeps Qt's own wheel.
+//! - `scroll <file> <why…>`: a scroll view that keeps Qt's own wheel;
+//! - `window <file> <why…>`: an AppWindow still without WindowControls.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -16,6 +17,7 @@ pub struct Allow {
     pub hyprland: Vec<String>,
     pub module_import: Vec<(String, String)>,
     pub scroll: Vec<(String, String)>,
+    pub window: Vec<(String, String)>,
 }
 
 impl Allow {
@@ -40,6 +42,9 @@ impl Allow {
                 ["scroll", p, why @ ..] if !why.is_empty() => {
                     a.scroll.push((p.to_string(), why.join(" ")))
                 }
+                ["window", p, why @ ..] if !why.is_empty() => {
+                    a.window.push((p.to_string(), why.join(" ")))
+                }
                 _ => panic!("{FILE}: can't read {l:?}"),
             }
         }
@@ -60,6 +65,9 @@ mod tests {
         assert_eq!(a.hyprland, ["d/X.qml"]);
         assert_eq!(a.module_import, [("m/a/A.qml".into(), "../b".into())]);
         assert_eq!(a.scroll, [("s.qml".into(), "it snaps".into())]);
+        assert!(a.window.is_empty());
+        let a = Allow::parse("window w.qml not yet\n");
+        assert_eq!(a.window, [("w.qml".into(), "not yet".into())]);
     }
 
     #[test]

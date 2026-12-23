@@ -11,6 +11,7 @@ pub mod qmldir;
 pub mod scroll;
 pub mod size;
 pub mod walk;
+pub mod window;
 
 use std::path::Path;
 
@@ -22,6 +23,7 @@ pub fn check(root: &Path) -> Vec<String> {
     out.extend(scroll::check(root, &allow));
     out.extend(size::check(root, &allow));
     out.extend(imports::check(root, &allow));
+    out.extend(window::check(root, &allow));
     out.extend(pins::check(root));
     out
 }
