@@ -1,8 +1,10 @@
 # `installIcon <template> <name> <prefix>`: an app's icon, one source for both of
 # its files. The template (an SVG with colour slots, `{{icon-ink}}`) goes to
-# share/spectra/icon-templates/<name>.svg, where theming finds it and recolours
-# it; the packaged icon is the template in the default colours (Catppuccin
-# Macchiato; theming's `primary` style maps the same slots to the same colours).
+# share/icons/spectra-templates/<name>.svg, where theming finds it and recolours
+# it (under share/icons because every profile links that, share/spectra not; no
+# index.theme, so icon lookup never sees it); the packaged icon is the template
+# in the default colours (Catppuccin Macchiato; theming's `primary` style maps
+# the same slots to the same colours).
 {
     writeShellScript,
     gnused,
@@ -11,7 +13,7 @@
 writeShellScript "spectra-install-icon" ''
     set -eu
     src=$1 name=$2 prefix=$3
-    install -Dm644 "$src" "$prefix/share/spectra/icon-templates/$name.svg"
+    install -Dm644 "$src" "$prefix/share/icons/spectra-templates/$name.svg"
     icon=$prefix/share/icons/hicolor/scalable/apps/$name.svg
     mkdir -p "$(dirname "$icon")"
     ${gnused}/bin/sed \
