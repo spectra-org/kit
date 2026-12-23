@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use crate::http::{NetError, Request, Response, Transport};
+use crate::http::{NetError, Request, Response, TOO_LARGE, Transport};
 use crate::service::Service;
 use crate::xml;
 
@@ -156,6 +156,18 @@ impl Server {
         );
     }
 
+    /// A canned reply with a binary body (an image).
+    pub fn route_bytes(&self, method: &str, path: &str, status: u16, bytes: &[u8]) {
+        self.routes.lock().unwrap().insert(
+            (method.into(), path.into()),
+            Response {
+                status,
+                bytes: bytes.to_vec(),
+                ..Default::default()
+            },
+        );
+    }
+
     pub fn redirect(&self, method: &str, path: &str, to: &str) {
         self.routes.lock().unwrap().insert(
             (method.into(), path.into()),
@@ -208,10 +220,14 @@ impl Server {
                     .get(&(req.method.into(), path.clone()))
                     .cloned()
                     .or_else(|| s.store(&req, &path));
-                Ok(r.unwrap_or(Response {
+                let r = r.unwrap_or(Response {
                     status: 404,
                     ..Default::default()
-                }))
+                });
+                Ok(match req.max_bytes {
+                    Some(n) => as_bytes(r, n)?,
+                    None => r,
+                })
             })
         })
     }
@@ -250,3 +266,14 @@ pub fn report(service: Service, items: &[(&str, &str, &str)]) -> String {
     s
 }
 mod sync;
+
+/// What a transport asked for bytes reads: the body as bytes, at most `max`.
+fn as_bytes(mut r: Response, max: u64) -> Result<Response, NetError> {
+    if r.bytes.is_empty() {
+        r.bytes = std::mem::take(&mut r.body).into_bytes();
+    }
+    if r.bytes.len() as u64 > max {
+        return Err(NetError::Network(TOO_LARGE));
+    }
+    Ok(r)
+}

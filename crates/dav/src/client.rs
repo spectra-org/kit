@@ -184,6 +184,9 @@ impl Dav {
 #[cfg(test)]
 mod tests;
 
+mod bytes;
+#[cfg(test)]
+mod bytes_tests;
 mod sync;
 #[cfg(test)]
 mod sync_tests;

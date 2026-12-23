@@ -54,6 +54,11 @@ fn urls() {
     );
     assert_eq!(resolve("https://a.b/dav/", "https://evil.example/x"), None);
     assert_eq!(resolve("https://a.b/dav/", "http://a.b/x"), None);
+    assert_eq!(resolve("https://a.b/dav/", "//evil.example/x"), None);
+    assert_eq!(
+        resolve("https://a.b/dav/", "//a.b/x").as_deref(),
+        Some("https://a.b/x")
+    );
     assert_eq!(last_segment("https://a.b/c/personal/"), "personal");
 }
 

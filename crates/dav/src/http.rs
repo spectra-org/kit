@@ -47,6 +47,9 @@ pub struct Request {
     pub if_match: Option<String>,
     /// `If-None-Match: *`: create only.
     pub if_none_match: bool,
+    /// Read the reply as bytes into `Response::bytes`, at most this many
+    /// (more: `NetError::Network(TOO_LARGE)`).
+    pub max_bytes: Option<u64>,
 }
 
 impl Request {
@@ -60,6 +63,7 @@ impl Request {
             auth: None,
             if_match: None,
             if_none_match: false,
+            max_bytes: None,
         }
     }
 
@@ -82,6 +86,8 @@ pub struct Response {
     pub location: Option<String>,
     pub etag: Option<String>,
     pub body: String,
+    /// The body when the request asked for bytes (`body` is empty then).
+    pub bytes: Vec<u8>,
 }
 
 /// Why no answer came. Never contains the URL or anything from the server.
@@ -105,6 +111,9 @@ pub type Transport =
     Arc<dyn Fn(Request) -> BoxFuture<'static, Result<Response, NetError>> + Send + Sync>;
 
 const BODY_LIMIT: u64 = 64 * 1024 * 1024;
+
+/// The kind when a reply is larger than its limit.
+pub const TOO_LARGE: &str = "reply too large";
 
 /// Blocking ureq on the blocking pool, 30 s per request; any status is a
 /// response (the caller decides), redirects are returned, not followed.
@@ -147,6 +156,7 @@ fn send(agent: &ureq::Agent, req: Request) -> Result<Response, NetError> {
     if req.if_none_match {
         b = b.header("If-None-Match", "*");
     }
+    let max_bytes = req.max_bytes;
     let body = req.body.unwrap_or_default();
     let request = b.body(body).map_err(|_| NetError::Network("error"))?;
     let mut resp = agent.run(request).map_err(|e| error_kind(&e))?;
@@ -159,17 +169,17 @@ fn send(agent: &ureq::Agent, req: Request) -> Result<Response, NetError> {
     let location = header("location");
     let etag = header("etag");
     let status = resp.status().as_u16();
-    let body = resp
-        .body_mut()
-        .with_config()
-        .limit(BODY_LIMIT)
-        .read_to_string()
-        .map_err(|e| error_kind(&e))?;
+    let reader = resp.body_mut().with_config();
+    let (body, bytes) = match max_bytes {
+        Some(n) => (Ok(String::new()), reader.limit(n).read_to_vec()),
+        None => (reader.limit(BODY_LIMIT).read_to_string(), Ok(Vec::new())),
+    };
     Ok(Response {
         status,
         location,
         etag,
-        body,
+        body: body.map_err(|e| error_kind(&e))?,
+        bytes: bytes.map_err(|e| error_kind(&e))?,
     })
 }
 
@@ -184,7 +194,7 @@ fn error_kind(e: &ureq::Error) -> NetError {
         | ureq::Error::Pem(_)
         | ureq::Error::TlsRequired => "TLS error",
         ureq::Error::Protocol(_) => "protocol error",
-        ureq::Error::BodyExceedsLimit(_) => "reply too large",
+        ureq::Error::BodyExceedsLimit(_) => TOO_LARGE,
         ureq::Error::Io(io) => io_kind(io),
         _ => "error",
     })

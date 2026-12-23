@@ -12,7 +12,8 @@ fn proxied() -> bool {
 }
 
 /// Answers one request with `response`; sends the raw request back.
-fn serve(response: String) -> (String, mpsc::Receiver<String>) {
+fn serve(response: impl Into<Vec<u8>>) -> (String, mpsc::Receiver<String>) {
+    let response: Vec<u8> = response.into();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let (tx, rx) = mpsc::channel();
@@ -42,7 +43,7 @@ fn serve(response: String) -> (String, mpsc::Receiver<String>) {
         }
         tx.send(String::from_utf8_lossy(&request).to_string())
             .unwrap();
-        stream.write_all(response.as_bytes()).unwrap();
+        stream.write_all(&response).unwrap();
     });
     (format!("http://127.0.0.1:{port}/dav/"), rx)
 }
@@ -148,4 +149,29 @@ fn auth_debug_hides_the_password() {
         password: "fake-app-password".into(),
     };
     assert!(!format!("{a:?}").contains("fake-app-password"));
+}
+
+#[spectra_rt::test]
+async fn bytes_are_read_as_bytes_up_to_their_limit() {
+    if proxied() {
+        return;
+    }
+    let image = [0xff, 0xd8, 0x80, 0xfe, 0x00, 0x01];
+    let raw = || {
+        let head = reply("200 OK", "", "").replace("Content-Length: 0", "Content-Length: 6");
+        let mut v = head.into_bytes();
+        v.extend_from_slice(&image);
+        v
+    };
+    let (url, _rx) = serve(raw());
+    let mut req = Request::new("GET", url);
+    req.max_bytes = Some(6);
+    let resp = system_transport("Spectra test")(req).await.unwrap();
+    assert_eq!(resp.bytes, image);
+    assert!(resp.body.is_empty());
+    let (url, _rx) = serve(raw());
+    let mut req = Request::new("GET", url);
+    req.max_bytes = Some(5);
+    let err = system_transport("Spectra test")(req).await.unwrap_err();
+    assert_eq!(err, NetError::Network(TOO_LARGE));
 }

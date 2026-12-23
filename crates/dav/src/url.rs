@@ -14,6 +14,9 @@ pub fn resolve(base: &str, href: &str) -> Option<String> {
     let o = origin(base)?;
     let abs = if href.contains("://") {
         href.to_string()
+    } else if let Some(rest) = href.strip_prefix("//") {
+        // A network-path reference names a host.
+        format!("{}{rest}", &o[..o.find("//")? + 2])
     } else if href.starts_with('/') {
         format!("{o}{href}")
     } else {

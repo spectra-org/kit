@@ -22,7 +22,7 @@ pub enum DavError {
     /// 412 on a write: the resource changed on the server, or (create)
     /// one exists already.
     Conflict,
-    /// A redirect to another origin or too many of them.
+    /// Another origin (a redirect or a link to fetch) or too many redirects.
     Redirect,
     /// No answer: offline, DNS, refused, TLS, timeout.
     Net(NetError),
